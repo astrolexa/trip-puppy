@@ -244,12 +244,15 @@ export default function DashboardPage() {
         </div>
 
         {/* Sidebar Details / Maps */}
-        <MapSidebar
-          activity={selectedActivity}
-          onClose={() => setSelectedActivity(null)}
-          onEdit={handleEditActivityClick}
-          onDelete={handleDeleteActivity}
-        />
+        {selectedActivity && (
+          <MapSidebar
+            activity={selectedActivity}
+            onClose={() => setSelectedActivity(null)}
+            onEdit={handleEditActivityClick}
+            onDelete={handleDeleteActivity}
+          />
+        )}
+
       </main>
 
       {/* Edit / Add Activity Modal Dialog */}
