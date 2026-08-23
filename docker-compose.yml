@@ -3,7 +3,7 @@ version: '3.8'
 services:
   db:
     image: postgres:15-alpine
-    container_name: trip-poppy-postgres
+    container_name: trip-puppy-postgres
     restart: always
     environment:
       POSTGRES_USER: postgres
