@@ -1,0 +1,49 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Trip {
+  id          String         @id @default(uuid())
+  title       String
+  coverImage  String?
+  summary     String?
+  startDate   DateTime
+  endDate     DateTime
+  days        ItineraryDay[]
+}
+
+model ItineraryDay {
+  id         String     @id @default(uuid())
+  tripId     String
+  trip       Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  dayNumber  Int
+  date       DateTime
+  activities Activity[]
+
+  @@unique([tripId, dayNumber])
+}
+
+model Activity {
+  id            String       @id @default(uuid())
+  dayId         String
+  day           ItineraryDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  time          String?      // e.g. "12:20 - 16:15"
+  title         String
+  description   String?      // Notes or details
+  locationName  String?      // e.g. "Santa Claus Village"
+  googleMapsUrl String?      // Direct link if customized
+  bookingUrl    String?      // Link to GetYourGuide / KKday
+  bookingTag    String?      // "尚須訂位" / "已訂位" / "已付款" / "須尋找"
+  sequence      Int          @default(0) // Ordering within the day
+}
