@@ -3,7 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
 import bcrypt from 'bcryptjs';
 
-const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/trippoppy?schema=public';
+const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/trippuppy?schema=public';
 const pool = new Pool({ connectionString });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
@@ -36,19 +36,18 @@ async function main() {
 
   console.log(`Seeded users: ${user1.username}, ${user2.username}`);
 
-  // 2. Clear existing Trip data to avoid duplicates on re-run
+  // 2. Seed Trip only if not already seeded
   const existingTrips = await prisma.trip.findMany();
-  for (const t of existingTrips) {
-    if (t.title.includes('荷蘭芬蘭')) {
-      await prisma.trip.delete({ where: { id: t.id } });
-    }
+  if (existingTrips.some(t => t.title.includes('荷蘭芬蘭') || t.title.includes('TripPuppy'))) {
+    console.log('Trip already seeded. Skipping itinerary seeding to preserve user updates.');
+    return;
   }
 
   // 3. Seed Trip
   const trip = await prisma.trip.create({
     data: {
       title: '2026 荷蘭芬蘭冬日探索之旅',
-      coverImage: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?q=80&w=1600&auto=format&fit=crop',
+      coverImage: 'https://discoveredtravel.com.tw/images/2400-IkMcU4Zvsa89uvMejLypiafGWs555U2WoEu2AYrS.webp',
       summary: '2026/12 荷蘭 4 天 + 芬蘭 11 天的冬日極光之旅。包含阿姆斯特丹運河、小孩堤防、羅瓦涅米聖誕老人村、極地破冰船、薩米文化體驗以及赫爾辛基跨年。由 vada 和 fang 共同編輯。',
       startDate: new Date('2026-12-19'),
       endDate: new Date('2027-01-03'),

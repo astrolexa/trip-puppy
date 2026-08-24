@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: trippoppy
+      POSTGRES_DB: trippuppy
     ports:
       - '5432:5432'
     volumes:

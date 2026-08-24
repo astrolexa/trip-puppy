@@ -14,7 +14,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "TripPoppy - 2026 荷蘭芬蘭冬日之旅",
+  title: "TripPuppy - 2026 荷蘭芬蘭冬日之旅",
   description: "2026/12 荷蘭 4 天 + 芬蘭 11 天的旅遊規劃網站，由 vada & fang 共同編輯與維護。",
 };
 

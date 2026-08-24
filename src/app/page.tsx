@@ -7,6 +7,7 @@ import TripBanner from '@/components/TripBanner';
 import DayColumn from '@/components/DayColumn';
 import MapSidebar from '@/components/MapSidebar';
 import EditActivityModal from '@/components/EditActivityModal';
+import ActivityCard, { detectCategory } from '@/components/ActivityCard';
 
 export default function DashboardPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -20,21 +21,188 @@ export default function DashboardPage() {
   const [modalDayId, setModalDayId] = useState('');
   const [modalActivity, setModalActivity] = useState<any | null>(null);
 
+  // New states for enhancements
+  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('dark');
+  const [themeColor, setThemeColor] = useState<'aurora' | 'pikachu' | 'teal'>('aurora');
+  const [avatar, setAvatar] = useState('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [filterTag, setFilterTag] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'timeline' | 'restaurants' | 'tours' | 'hotels'>('timeline');
+  const [selectedDayMobile, setSelectedDayMobile] = useState<number>(1);
+  const [isMobile, setIsMobile] = useState(false);
+  const [currentTime, setCurrentTime] = useState('12:00');
+
+  // Touch swipe states
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+
   const router = useRouter();
+
+  // Preset avatar choices (PokeAPI Showdown Animated GIFs)
+  const avatarPresets = [
+    { name: 'Pikachu', url: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif' },
+    { name: 'Eevee', url: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/133.gif' },
+    { name: 'Snorlax', url: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/143.gif' },
+    { name: 'Pokéball', url: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png' },
+  ];
+
+  // Load configuration from local storage on mount
+  useEffect(() => {
+    const storedMode = localStorage.getItem('trip-theme-mode') || 'dark';
+    const storedColor = localStorage.getItem('trip-theme-color') || 'aurora';
+    const storedAvatar = localStorage.getItem('trip-user-avatar') || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif';
+
+    setThemeMode(storedMode as any);
+    setThemeColor(storedColor as any);
+    setAvatar(storedAvatar);
+
+    document.documentElement.className = `${storedMode === 'light' ? 'light-theme' : ''} theme-${storedColor}`;
+
+    // Setup window resize listener
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+
+    // Initial time update and set interval clock running
+    updateTime();
+    const clockTimer = setInterval(updateTime, 10000);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      clearInterval(clockTimer);
+    };
+  }, []);
+
+  // Jump to specific day navigation
+  const handleDayClick = (dayNumber: number) => {
+    setSelectedDayMobile(dayNumber);
+    
+    // Smooth scroll the timeline container horizontally to target column
+    const element = document.getElementById(`day-column-${dayNumber}`);
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+    }
+  };
+
+  // Swipe logic handlers
+  const minSwipeDistance = 50;
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+  const handleTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+
+    if (isLeftSwipe && selectedDayMobile < days.length) {
+      setSelectedDayMobile(prev => prev + 1);
+    } else if (isRightSwipe && selectedDayMobile > 1) {
+      setSelectedDayMobile(prev => prev - 1);
+    }
+  };
+
+  // Update current time string (HH:MM)
+  const updateTime = () => {
+    const now = new Date();
+    const formatted = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    setCurrentTime(formatted);
+  };
+
+  // Toggle dark/light theme
+  const toggleThemeMode = () => {
+    const newMode = themeMode === 'dark' ? 'light' : 'dark';
+    setThemeMode(newMode);
+    localStorage.setItem('trip-theme-mode', newMode);
+    document.documentElement.className = `${newMode === 'light' ? 'light-theme' : ''} theme-${themeColor}`;
+  };
+
+  // Change primary color theme
+  const changeThemeColor = async (color: 'aurora' | 'pikachu' | 'teal') => {
+    setThemeColor(color);
+    localStorage.setItem('trip-theme-color', color);
+    document.documentElement.className = `${themeMode === 'light' ? 'light-theme' : ''} theme-${color}`;
+
+    try {
+      await fetch('/api/user', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ themeColor: color }),
+      });
+    } catch (err) {
+      console.error('Failed to sync theme color to DB:', err);
+    }
+  };
+
+  // Change avatar URL
+  const changeAvatar = async (url: string) => {
+    setAvatar(url);
+    localStorage.setItem('trip-user-avatar', url);
+
+    try {
+      await fetch('/api/user', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ avatar: url }),
+      });
+    } catch (err) {
+      console.error('Failed to sync avatar to DB:', err);
+    }
+  };
 
   // Load Session and Itinerary
   const fetchData = async () => {
     try {
-      // 1. Verify Authentication
       const sessionRes = await fetch('/api/auth/session');
       if (!sessionRes.ok) {
         router.push('/login');
         return;
       }
       const sessionData = await sessionRes.json();
-      setCurrentUser(sessionData.user);
+      const user = sessionData.user;
+      setCurrentUser(user);
 
-      // 2. Fetch Itinerary Details
+      // Restore preferences from database if set
+      if (user.avatar) {
+        let avatarUrl = user.avatar;
+        if (avatarUrl.includes('/pokemon/25.png') || avatarUrl.includes('icons8.com')) {
+          avatarUrl = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif';
+          fetch('/api/user', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ avatar: avatarUrl }),
+          }).catch(console.error);
+        } else if (avatarUrl.includes('/pokemon/133.png')) {
+          avatarUrl = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/133.gif';
+          fetch('/api/user', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ avatar: avatarUrl }),
+          }).catch(console.error);
+        } else if (avatarUrl.includes('/pokemon/143.png')) {
+          avatarUrl = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/143.gif';
+          fetch('/api/user', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ avatar: avatarUrl }),
+          }).catch(console.error);
+        }
+        setAvatar(avatarUrl);
+        localStorage.setItem('trip-user-avatar', avatarUrl);
+      }
+      if (user.themeColor) {
+        setThemeColor(user.themeColor);
+        localStorage.setItem('trip-theme-color', user.themeColor);
+        const mode = localStorage.getItem('trip-theme-mode') || 'dark';
+        document.documentElement.className = `${mode === 'light' ? 'light-theme' : ''} theme-${user.themeColor}`;
+      }
+
       const itineraryRes = await fetch('/api/itinerary');
       if (!itineraryRes.ok) {
         throw new Error('Failed to load itinerary');
@@ -42,9 +210,21 @@ export default function DashboardPage() {
       const tripData = await itineraryRes.json();
 
       setTrip(tripData);
-      setDays(tripData.days || []);
+      const daysList = tripData.days || [];
+      setDays(daysList);
 
-      // If we already have a selected activity, refresh its reference from the newly loaded data
+      // Auto-focus on actual today's day number if matches
+      const today = new Date();
+      const matchedDay = daysList.find((d: any) => {
+        const date = new Date(d.date);
+        return date.getFullYear() === today.getFullYear() && 
+               date.getMonth() === today.getMonth() && 
+               date.getDate() === today.getDate();
+      });
+      if (matchedDay) {
+        setSelectedDayMobile(matchedDay.dayNumber);
+      }
+
       if (selectedActivity) {
         let found = false;
         for (const day of tripData.days || []) {
@@ -83,7 +263,7 @@ export default function DashboardPage() {
         else if (act.bookingTag === '已付款') paid++;
         else if (act.bookingTag === '尚須訂位') pending++;
         else if (act.bookingTag === '須尋找') search++;
-        else pending++; // default fallback
+        else pending++;
       });
     });
 
@@ -129,7 +309,6 @@ export default function DashboardPage() {
         throw new Error(err.error || '刪除失敗');
       }
 
-      // Re-fetch data
       await fetchData();
       if (selectedActivity?.id === activityId) {
         setSelectedActivity(null);
@@ -157,13 +336,61 @@ export default function DashboardPage() {
       throw new Error(data.error || '儲存失敗');
     }
 
-    // Refresh state
     await fetchData();
 
-    // If we just edited, update selected panel activity focus
     if (isEditing && selectedActivity?.id === activityData.id) {
       setSelectedActivity(data.activity);
     }
+  };
+
+  // Filter items in horizontal columns when tag filter is selected
+  const getFilteredDays = () => {
+    if (!filterTag) return days;
+    return days.map(day => ({
+      ...day,
+      activities: day.activities.filter((act: any) => act.bookingTag === filterTag)
+    }));
+  };
+
+  // Compile item arrays for tabular list views
+  const getCategorizedItems = (cat: 'restaurant' | 'tour' | 'hotel') => {
+    const list: any[] = [];
+    days.forEach((day) => {
+      day.activities.forEach((act: any) => {
+        const detected = detectCategory(act);
+        let matches = false;
+        if (cat === 'restaurant') {
+          matches = detected === 'lunch' || detected === 'dinner';
+        } else {
+          matches = detected === cat;
+        }
+
+        // Apply banner filter tag if present
+        if (matches && (!filterTag || act.bookingTag === filterTag)) {
+          list.push({
+            dayId: day.id,
+            dayNumber: day.dayNumber,
+            date: day.date,
+            activity: act,
+          });
+        }
+      });
+    });
+    return list;
+  };
+
+  // Determine if a specific day is "today"
+  const checkIsToday = (dayDate: string | Date) => {
+    const today = new Date();
+    const d = new Date(dayDate);
+    return d.getFullYear() === today.getFullYear() && 
+           d.getMonth() === today.getMonth() && 
+           d.getDate() === today.getDate();
+  };
+
+  // The active live day (with avatar & highlighting) matches selectedDayMobile
+  const isDayLiveToday = (day: any) => {
+    return day.dayNumber === selectedDayMobile;
   };
 
   if (loading) {
@@ -204,17 +431,33 @@ export default function DashboardPage() {
 
   if (!trip) return null;
 
+  const currentFilteredDays = getFilteredDays();
+  const visibleDays = isMobile
+    ? currentFilteredDays.filter(d => d.dayNumber === selectedDayMobile)
+    : currentFilteredDays;
+
   return (
     <div className={styles.dashboardContainer}>
       {/* Navbar Header */}
       <header className={`${styles.header} glass`}>
-        <div className={styles.logo}>TripPoppy</div>
+        <div className={styles.logo}>TripPuppy</div>
         <div className={styles.headerActions}>
+          {/* Light/Dark Toggle */}
+          <button onClick={toggleThemeMode} className={styles.themeToggleBtn}>
+            {themeMode === 'dark' ? '☀️ 淺色' : '🌙 深色'}
+          </button>
+
+          {/* User Profile Avatar Trigger */}
+          <button onClick={() => setIsSettingsOpen(true)} className={styles.userAvatarBtn} title="個人設定與主題">
+            <img src={avatar} className={styles.userAvatarImg} alt="User Avatar" />
+          </button>
+
           <div className={styles.userInfo}>
             <span className={styles.userIndicator} />
             <span style={{ fontWeight: 600 }}>{currentUser?.username}</span>
-            <span style={{ color: '#718096' }}>編輯者模式</span>
+            <span style={{ color: '#718096' }}>編輯者</span>
           </div>
+
           <button onClick={handleLogout} className={styles.logoutBtn}>
             登出
           </button>
@@ -226,36 +469,241 @@ export default function DashboardPage() {
         trip={trip}
         stats={getBannerStats()}
         onUpdate={fetchData}
+        onSelectTag={(tag) => setFilterTag(filterTag === tag ? null : tag)}
+        activeFilterTag={filterTag}
+        themeMode={themeMode}
       />
+
+      {/* View Tabs & Mobile navigation */}
+      <div className={styles.tabsContainer}>
+        <div className={styles.tabsList}>
+          <button
+            onClick={() => setActiveTab('timeline')}
+            className={`${styles.tabBtn} ${activeTab === 'timeline' ? styles.tabBtnActive : ''}`}
+          >
+            📅 時間軸檢視
+          </button>
+          <button
+            onClick={() => setActiveTab('restaurants')}
+            className={`${styles.tabBtn} ${activeTab === 'restaurants' ? styles.tabBtnActive : ''}`}
+          >
+            🍽️ 餐廳列表
+          </button>
+          <button
+            onClick={() => setActiveTab('tours')}
+            className={`${styles.tabBtn} ${activeTab === 'tours' ? styles.tabBtnActive : ''}`}
+          >
+            🎟️ 包套行程
+          </button>
+          <button
+            onClick={() => setActiveTab('hotels')}
+            className={`${styles.tabBtn} ${activeTab === 'hotels' ? styles.tabBtnActive : ''}`}
+          >
+            🏨 飯店住宿
+          </button>
+        </div>
+
+        {activeTab === 'timeline' && (
+          <div className={styles.switchContainer}>
+            <button
+              onClick={updateTime}
+              style={{
+                background: 'rgba(255, 222, 0, 0.2)',
+                border: '1px solid rgba(255, 222, 0, 0.4)',
+                color: '#ffde00',
+                padding: '4px 10px',
+                borderRadius: '12px',
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                marginRight: '8px'
+              }}
+            >
+              🔄 重整時間
+            </button>
+            <span>模擬北極圈時間: {currentTime}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Day Picker Jump Strip (Always visible for easy navigation) */}
+      {activeTab === 'timeline' && (
+        <div className={styles.mobileDaySelector} style={{ display: 'flex' }}>
+          {days.map((day) => (
+            <button
+              key={day.id}
+              className={`${styles.mobileDayTab} ${selectedDayMobile === day.dayNumber ? styles.mobileDayTabActive : ''}`}
+              onClick={() => handleDayClick(day.dayNumber)}
+            >
+              Day {day.dayNumber}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Main Content Layout */}
       <main className={styles.mainLayout}>
-        {/* Horizontal Calendar Columns */}
-        <div className={styles.timelineContainer}>
-          {days.map((day) => (
-            <DayColumn
-              key={day.id}
-              day={day}
-              selectedActivityId={selectedActivity?.id || null}
-              onSelectActivity={handleSelectActivity}
-              onAddActivityClick={handleAddActivityClick}
-            />
-          ))}
-        </div>
+        {activeTab === 'timeline' ? (
+          /* Horizontal Calendar Columns */
+          <div
+            className={styles.timelineContainer}
+            onTouchStart={isMobile ? handleTouchStart : undefined}
+            onTouchMove={isMobile ? handleTouchMove : undefined}
+            onTouchEnd={isMobile ? handleTouchEnd : undefined}
+          >
+            {visibleDays.map((day) => (
+              <DayColumn
+                key={day.id}
+                day={day}
+                selectedActivityId={selectedActivity?.id || null}
+                onSelectActivity={handleSelectActivity}
+                onAddActivityClick={handleAddActivityClick}
+                isToday={isDayLiveToday(day)}
+                currentTime={currentTime}
+                avatarUrl={avatar}
+              />
+            ))}
+          </div>
+        ) : (
+          /* Categorized Vertical List Views */
+          <div className={styles.categoryListView}>
+            {getCategorizedItems(activeTab === 'restaurants' ? 'restaurant' : activeTab === 'tours' ? 'tour' : 'hotel').length === 0 ? (
+              <div style={{ textAlign: 'center', color: '#718096', padding: '40px', fontStyle: 'italic' }}>
+                目前沒有符合此分類的行程卡片
+              </div>
+            ) : (
+              getCategorizedItems(activeTab === 'restaurants' ? 'restaurant' : activeTab === 'tours' ? 'tour' : 'hotel').map((item, idx) => (
+                <div key={idx} className={styles.categoryRow}>
+                  <div className={styles.categoryDateLabel}>
+                    <div style={{ fontSize: '1rem', fontWeight: 800, color: 'white' }}>Day {item.dayNumber}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#a0aec0', marginTop: '4px' }}>
+                      {new Date(item.date).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric', weekday: 'short' })}
+                    </div>
+                  </div>
+                  <div style={{ width: '100%' }}>
+                    <ActivityCard
+                      activity={item.activity}
+                      isActive={selectedActivity?.id === item.activity.id}
+                      onClick={() => handleSelectActivity(item.activity)}
+                    />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
 
         {/* Sidebar Details / Maps */}
         {selectedActivity && (
-          <MapSidebar
-            activity={selectedActivity}
-            onClose={() => setSelectedActivity(null)}
-            onEdit={handleEditActivityClick}
-            onDelete={handleDeleteActivity}
-          />
+          isMobile ? (
+            /* Mobile: Fixed modal overlay at top of screen */
+            <div
+              className={styles.mobileDetailOverlay}
+              onClick={() => setSelectedActivity(null)}
+            >
+              <div
+                className={`${styles.mobileDetailSheet} glass`}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  className={styles.mobileDetailClose}
+                  onClick={() => setSelectedActivity(null)}
+                  title="關閉"
+                >
+                  ✕
+                </button>
+                <MapSidebar
+                  activity={selectedActivity}
+                  onClose={() => setSelectedActivity(null)}
+                  onEdit={handleEditActivityClick}
+                  onDelete={handleDeleteActivity}
+                />
+              </div>
+            </div>
+          ) : (
+            /* Desktop: Inline sidebar panel */
+            <MapSidebar
+              activity={selectedActivity}
+              onClose={() => setSelectedActivity(null)}
+              onEdit={handleEditActivityClick}
+              onDelete={handleDeleteActivity}
+            />
+          )
         )}
-
       </main>
 
-      {/* Edit / Add Activity Modal Dialog */}
+      {/* Profile & Theme Settings Modal */}
+      {isSettingsOpen && (
+        <div className={styles.modalOverlay} onClick={() => setIsSettingsOpen(false)}>
+          <div className={`${styles.modalCard} glass`} onClick={(e) => e.stopPropagation()}>
+            <h3 className={styles.modalHeader}>個人偏好與主題設定</h3>
+
+            <div className={styles.modalForm}>
+              {/* Select Preset Avatars */}
+              <div className={styles.formField}>
+                <label>選擇帳號頭貼 (頭像顯示在右上角)</label>
+                <div className={styles.avatarOptionGrid}>
+                  {avatarPresets.map((preset) => (
+                    <div
+                      key={preset.name}
+                      onClick={() => changeAvatar(preset.url)}
+                      className={`${styles.avatarOption} ${avatar === preset.url ? styles.avatarOptionActive : ''}`}
+                    >
+                      <img src={preset.url} className={styles.avatarOptionImg} alt={preset.name} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Custom Avatar URL */}
+              <div className={styles.formField}>
+                <label htmlFor="customAvatar">或是輸入自訂頭貼圖片 URL</label>
+                <input
+                  type="url"
+                  id="customAvatar"
+                  value={avatar}
+                  onChange={(e) => changeAvatar(e.target.value)}
+                  className={styles.modalInput}
+                  placeholder="https://..."
+                />
+              </div>
+
+              {/* Accent Color Chooser */}
+              <div className={styles.formField}>
+                <label>選擇主題色 Accent Color</label>
+                <div className={styles.themeColorPicker}>
+                  <button
+                    onClick={() => changeThemeColor('aurora')}
+                    className={`${styles.themeColorBtn} ${styles.themeAurora} ${themeColor === 'aurora' ? styles.themeColorBtnActive : ''}`}
+                  >
+                    極光藍綠 (Aurora)
+                  </button>
+                  <button
+                    onClick={() => changeThemeColor('pikachu')}
+                    className={`${styles.themeColorBtn} ${styles.themePikachu} ${themeColor === 'pikachu' ? styles.themeColorBtnActive : ''}`}
+                  >
+                    皮卡丘黃 (Pikachu)
+                  </button>
+                  <button
+                    onClick={() => changeThemeColor('teal')}
+                    className={`${styles.themeColorBtn} ${styles.themeTeal} ${themeColor === 'teal' ? styles.themeColorBtnActive : ''}`}
+                  >
+                    優雅藍綠 (Teal)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.modalActions}>
+              <button onClick={() => setIsSettingsOpen(false)} className={`${styles.modalBtn} ${styles.saveBtn}`}>
+                關閉設定
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add / Edit Activity Form Modal */}
       <EditActivityModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

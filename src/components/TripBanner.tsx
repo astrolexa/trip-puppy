@@ -20,9 +20,20 @@ interface TripBannerProps {
     search: number;
   };
   onUpdate: () => Promise<void>;
+  onSelectTag: (tag: string | null) => void;
+  activeFilterTag: string | null;
+  themeMode: 'dark' | 'light';
 }
 
-export default function TripBanner({ trip, stats, onUpdate }: TripBannerProps) {
+export default function TripBanner({
+  trip,
+  stats,
+  onUpdate,
+  onSelectTag,
+  activeFilterTag,
+  themeMode,
+}: TripBannerProps) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(trip.title);
   const [coverImage, setCoverImage] = useState(trip.coverImage || '');
@@ -30,9 +41,21 @@ export default function TripBanner({ trip, stats, onUpdate }: TripBannerProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Default fallback cover image (beautiful Lapland polar lights / snow forest)
-  const defaultCover = 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?q=80&w=1600&auto=format&fit=crop';
-  const bannerBg = coverImage ? coverImage : defaultCover;
+  // Default fallback cover images (Dark: Discovered Travel Aurora, Light: Pink Snow Forest)
+  const defaultDarkCover = 'https://discoveredtravel.com.tw/images/2400-IkMcU4Zvsa89uvMejLypiafGWs555U2WoEu2AYrS.webp';
+  const defaultLightCover = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcThTuym2MRCPHmQs7ANkEbcJni6Al41sWbf8201xutPJfURRnxosSTKT6g&s=10';
+  
+  const defaultCover = themeMode === 'light' ? defaultLightCover : defaultDarkCover;
+  
+  // Any of our predefined default covers are dynamically switched on theme change
+  const isDefaultImage = 
+    coverImage.includes('photo-1542601906990-b4d3fb778b09') || // Sprout
+    coverImage.includes('photo-1483168527879-c66136b56105') || // Old Dark Aurora
+    coverImage.includes('photo-1517462964-21fdcec3f25b') ||    // Old Light Pink Forest
+    coverImage.includes('2400-IkMcU4Zvsa89uvMejLypiafGWs555U2WoEu2AYrS') || // New Dark Aurora
+    coverImage.includes('ANd9GcThTuym2MRCPHmQs7ANkEbcJni6Al41sWbf8201xutPJfURRnxosSTKT6g'); // New Light Forest
+    
+  const bannerBg = (coverImage && !isDefaultImage) ? coverImage : defaultCover;
 
   // Format dates
   const formatDateRange = (start: string | Date, end: string | Date) => {
@@ -76,77 +99,112 @@ export default function TripBanner({ trip, stats, onUpdate }: TripBannerProps) {
 
   return (
     <div
-      className={styles.tripBanner}
+      className={`${styles.tripBanner} ${isCollapsed ? styles.bannerCollapsed : ''}`}
       style={{ backgroundImage: `url(${bannerBg})` }}
     >
       <div className={styles.bannerOverlay} />
 
-      <div className={styles.bannerContent}>
+      {/* Collapse Toggle Button */}
+      <button
+        onClick={() => setIsCollapsed(!isCollapsed)}
+        className={styles.collapseBannerBtn}
+        title={isCollapsed ? '展開橫幅資訊' : '收合橫幅以騰出空間'}
+      >
+        {isCollapsed ? '▼ 展開' : '▲ 收合'}
+      </button>
+
+      <div className={`${styles.bannerContent} ${isCollapsed ? styles.bannerContentCollapsed : ''}`}>
         <div className={styles.bannerInfo}>
           <div className={styles.tripTitleWrapper}>
-            <h1 className={styles.tripTitle}>{trip.title}</h1>
-            <button
-              onClick={() => {
-                setTitle(trip.title);
-                setCoverImage(trip.coverImage || '');
-                setSummary(trip.summary || '');
-                setError('');
-                setIsEditing(true);
-              }}
-              className={styles.editBannerBtn}
-              title="編輯旅程基本資訊"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <h1 className={`${styles.tripTitle} ${isCollapsed ? styles.tripTitleCollapsed : ''}`}>
+              {trip.title}
+            </h1>
+            {!isCollapsed && (
+              <button
+                onClick={() => {
+                  setTitle(trip.title);
+                  setCoverImage(trip.coverImage || '');
+                  setSummary(trip.summary || '');
+                  setError('');
+                  setIsEditing(true);
+                }}
+                className={styles.editBannerBtn}
+                title="編輯旅程基本資訊"
               >
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-            </button>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </button>
+            )}
           </div>
 
-          <div className={styles.tripDates}>
-            🗓️ {formatDateRange(trip.startDate, trip.endDate)}
-          </div>
+          {!isCollapsed && (
+            <div className={styles.tripDates}>
+              🗓️ {formatDateRange(trip.startDate, trip.endDate)}
+            </div>
+          )}
 
-          {trip.summary && (
+          {!isCollapsed && trip.summary && (
             <p className={styles.tripSummary}>{trip.summary}</p>
           )}
         </div>
 
-        {/* Statistics badging */}
-        <div className={styles.bannerStats}>
-          <div className={styles.statCard}>
+        {/* Statistics badging (Click to filter) */}
+        <div className={`${styles.bannerStats} ${isCollapsed ? styles.bannerStatsCollapsed : ''}`}>
+          <div
+            className={`${styles.statCard} ${activeFilterTag === null ? styles.statCardActive : ''}`}
+            onClick={() => onSelectTag(null)}
+            title="顯示所有行程活動"
+          >
             <div className={styles.statVal}>{stats.total} 個</div>
             <div className={styles.statLabel}>總行程活動</div>
           </div>
-          <div className={styles.statCard}>
+          <div
+            className={`${styles.statCard} ${activeFilterTag === '已訂位' ? styles.statCardActive : ''}`}
+            onClick={() => onSelectTag('已訂位')}
+            title="僅顯示已訂位項目"
+          >
             <div className={styles.statVal} style={{ color: 'hsl(var(--aurora))' }}>
               {stats.reserved}
             </div>
             <div className={styles.statLabel}>已訂位</div>
           </div>
-          <div className={styles.statCard}>
+          <div
+            className={`${styles.statCard} ${activeFilterTag === '已付款' ? styles.statCardActive : ''}`}
+            onClick={() => onSelectTag('已付款')}
+            title="僅顯示已付款項目"
+          >
             <div className={styles.statVal} style={{ color: 'hsl(var(--polar))' }}>
               {stats.paid}
             </div>
             <div className={styles.statLabel}>已付款</div>
           </div>
-          <div className={styles.statCard}>
+          <div
+            className={`${styles.statCard} ${activeFilterTag === '尚須訂位' ? styles.statCardActive : ''}`}
+            onClick={() => onSelectTag('尚須訂位')}
+            title="僅顯示尚須訂位項目"
+          >
             <div className={styles.statVal} style={{ color: 'hsl(var(--sunset))' }}>
               {stats.pending}
             </div>
             <div className={styles.statLabel}>尚須訂位</div>
           </div>
-          <div className={styles.statCard}>
+          <div
+            className={`${styles.statCard} ${activeFilterTag === '須尋找' ? styles.statCardActive : ''}`}
+            onClick={() => onSelectTag('須尋找')}
+            title="僅顯示須尋找項目"
+          >
             <div className={styles.statVal} style={{ color: 'hsl(var(--amber))' }}>
               {stats.search}
             </div>

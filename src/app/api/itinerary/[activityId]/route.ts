@@ -13,7 +13,7 @@ export async function PUT(
     }
 
     const { activityId } = await params;
-    const { dayId, time, title, description, locationName, bookingUrl, bookingTag, sequence } = await req.json();
+    const { dayId, time, title, description, locationName, bookingUrl, bookingTag, category, sequence } = await req.json();
 
     if (!title) {
       return NextResponse.json({ error: '標題不能為空' }, { status: 400 });
@@ -37,6 +37,7 @@ export async function PUT(
         locationName,
         bookingUrl,
         bookingTag,
+        category,
         sequence: sequence !== undefined ? Number(sequence) : undefined,
       },
     });

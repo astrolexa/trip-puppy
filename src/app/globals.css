@@ -125,3 +125,77 @@ a {
   background-size: 400% 400%;
   animation: aurora-flow 15s ease infinite;
 }
+
+/* Light Theme Variables */
+.light-theme {
+  --background: 220 20% 96%;
+  --foreground: 224 60% 12%;
+  --card-bg: 0 0% 100% / 0.8;
+  --card-border: 0 0% 0% / 0.08;
+}
+
+.light-theme .aurora-bg {
+  background: linear-gradient(-45deg, #f0f4f8, #d9e2ec, #a5f3fc, #c084fc);
+  background-size: 400% 400%;
+  animation: aurora-flow 15s ease infinite;
+}
+
+/* Theme Accents */
+.theme-pikachu {
+  --aurora: 48 100% 50%; /* Pikachu Yellow #FFDE00 */
+  --polar: 38 92% 50%;   /* Warm Orange */
+  --glow-aurora: 255 222 0;
+  --glow-polar: 247 127 0;
+}
+
+.theme-teal {
+  --aurora: 174 53% 52%; /* Teal #4E9F9F */
+  --polar: 194 50% 45%;  /* Slate Teal */
+  --glow-aurora: 78 159 159;
+  --glow-polar: 42 111 151;
+}
+
+/* Global transitions for theme switching */
+body {
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+.glass {
+  transition: background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+/* Light Theme overrides for Glassmorphism */
+.light-theme .glass {
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.04);
+}
+
+.light-theme ::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.light-theme ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+/* Pikachu Jump Animation */
+@keyframes pikachu-jump {
+  0% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+  40% {
+    transform: translateY(-8px) scaleX(0.9) scaleY(1.1);
+  }
+  60% {
+    transform: translateY(-8px) scaleX(0.9) scaleY(1.1);
+  }
+  100% {
+    transform: translateY(0) scaleX(1) scaleY(1);
+  }
+}
+
+.pikachu-jump-anim {
+  animation: pikachu-jump 0.6s infinite alternate cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+

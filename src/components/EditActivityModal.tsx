@@ -12,6 +12,7 @@ interface ActivityData {
   bookingUrl: string;
   bookingTag: string;
   description: string;
+  category: string;
 }
 
 interface EditActivityModalProps {
@@ -34,6 +35,7 @@ export default function EditActivityModal({
   const [locationName, setLocationName] = useState('');
   const [bookingUrl, setBookingUrl] = useState('');
   const [bookingTag, setBookingTag] = useState('尚須訂位');
+  const [category, setCategory] = useState('sightseeing');
   const [description, setDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -45,6 +47,7 @@ export default function EditActivityModal({
       setLocationName(activity.locationName || '');
       setBookingUrl(activity.bookingUrl || '');
       setBookingTag(activity.bookingTag || '尚須訂位');
+      setCategory(activity.category || 'sightseeing');
       setDescription(activity.description || '');
     } else {
       setTitle('');
@@ -52,6 +55,7 @@ export default function EditActivityModal({
       setLocationName('');
       setBookingUrl('');
       setBookingTag('尚須訂位');
+      setCategory('sightseeing');
       setDescription('');
     }
     setError('');
@@ -77,6 +81,7 @@ export default function EditActivityModal({
         locationName: locationName.trim(),
         bookingUrl: bookingUrl.trim(),
         bookingTag,
+        category,
         description: description.trim(),
       });
       onClose();
@@ -127,6 +132,24 @@ export default function EditActivityModal({
             </div>
 
             <div className={styles.formField}>
+              <label htmlFor="category">行程類別</label>
+              <select
+                id="category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className={styles.modalSelect}
+              >
+                <option value="sightseeing">景點/活動 (Activity)</option>
+                <option value="lunch">美食餐廳 - 午餐 (Lunch)</option>
+                <option value="dinner">美食餐廳 - 晚餐 (Dinner)</option>
+                <option value="hotel">飯店/住宿 (Hotel)</option>
+                <option value="tour">包套行程 (Package Tour)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className={styles.formRow}>
+            <div className={styles.formField}>
               <label htmlFor="bookingTag">訂位狀態</label>
               <select
                 id="bookingTag"
@@ -140,18 +163,18 @@ export default function EditActivityModal({
                 <option value="須尋找">須尋找 (Need to search)</option>
               </select>
             </div>
-          </div>
 
-          <div className={styles.formField}>
-            <label htmlFor="locationName">地點名稱 (將用於地圖搜尋)</label>
-            <input
-              type="text"
-              id="locationName"
-              value={locationName}
-              onChange={(e) => setLocationName(e.target.value)}
-              placeholder="例如：Santa Claus Village"
-              className={styles.modalInput}
-            />
+            <div className={styles.formField}>
+              <label htmlFor="locationName">地點名稱 (地圖定位)</label>
+              <input
+                type="text"
+                id="locationName"
+                value={locationName}
+                onChange={(e) => setLocationName(e.target.value)}
+                placeholder="例如：Santa Claus Village"
+                className={styles.modalInput}
+              />
+            </div>
           </div>
 
           <div className={styles.formField}>

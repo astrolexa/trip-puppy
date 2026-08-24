@@ -11,9 +11,39 @@ interface ActivityCardProps {
     locationName?: string;
     bookingTag?: string;
     bookingUrl?: string;
+    category?: string;
   };
   isActive: boolean;
   onClick: () => void;
+}
+
+export function detectCategory(activity: any): string {
+  if (activity.category) return activity.category;
+  
+  const title = (activity.title || '').toLowerCase();
+  const desc = (activity.description || '').toLowerCase();
+  const loc = (activity.locationName || '').toLowerCase();
+  const url = (activity.bookingUrl || '').toLowerCase();
+
+  // 1. Tours
+  if (url.includes('kkday') || url.includes('getyourguide') || url.includes('klook') || title.includes('一日遊') || title.includes('套票') || title.includes('體驗') || title.includes('探險') || title.includes('雪橇') || title.includes('摩托車') || title.includes('破冰船')) {
+    return 'tour';
+  }
+  
+  // 2. Hotels
+  if (title.includes('飯店') || title.includes('酒店') || title.includes('旅館') || title.includes('住宿') || title.includes('igloo') || title.includes('glass') || title.includes('airbnb') || title.includes('hostel') || title.includes('resort') || title.includes('入住') || desc.includes('check-in') || desc.includes('check in')) {
+    return 'hotel';
+  }
+  
+  // 3. Restaurants
+  if (title.includes('餐廳') || title.includes('美食') || title.includes('午餐') || title.includes('晚餐') || title.includes('早餐') || title.includes('下午茶') || title.includes('吃') || title.includes('食') || title.includes('nili') || title.includes('restaurant') || title.includes('lunch') || title.includes('dinner') || title.includes('cafe') || title.includes('café') || title.includes('buffet') || loc.includes('restaurant') || loc.includes('cafe') || loc.includes('café')) {
+    if (title.includes('晚餐') || title.includes('dinner') || title.includes('night') || title.includes('夜') || title.includes('18:') || title.includes('19:') || title.includes('20:')) {
+      return 'dinner';
+    }
+    return 'lunch';
+  }
+  
+  return 'sightseeing';
 }
 
 export default function ActivityCard({
@@ -22,6 +52,7 @@ export default function ActivityCard({
   onClick,
 }: ActivityCardProps) {
   const { time, title, locationName, bookingTag, bookingUrl } = activity;
+  const category = detectCategory(activity);
 
   // Resolve status tag badge class
   const getBadgeClass = (tag?: string) => {
@@ -39,13 +70,48 @@ export default function ActivityCard({
     }
   };
 
+  const getCategoryClass = (cat: string) => {
+    switch (cat) {
+      case 'lunch':
+        return styles.cardLunch;
+      case 'dinner':
+        return styles.cardDinner;
+      case 'hotel':
+        return styles.cardHotel;
+      case 'tour':
+        return styles.cardTour;
+      default:
+        return styles.cardSightseeing;
+    }
+  };
+
+  const getCategoryIcon = (cat: string) => {
+    switch (cat) {
+      case 'lunch':
+        return '☀️ 🍽️';
+      case 'dinner':
+        return '🌙 🍽️';
+      case 'hotel':
+        return '🏨';
+      case 'tour':
+        return '🎟️';
+      default:
+        return '📍';
+    }
+  };
+
   return (
     <div
-      className={`${styles.activityCard} ${isActive ? styles.activityCardActive : ''}`}
+      className={`${styles.activityCard} ${isActive ? styles.activityCardActive : ''} ${getCategoryClass(category)}`}
       onClick={onClick}
     >
       <div className={styles.cardHeader}>
-        {time && <span className={styles.cardTime}>{time}</span>}
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          <span className={styles.categoryIndicator} title={category}>
+            {getCategoryIcon(category)}
+          </span>
+          {time && <span className={styles.cardTime}>{time}</span>}
+        </div>
         {bookingTag && (
           <span className={`badge ${getBadgeClass(bookingTag)}`}>
             {bookingTag}
@@ -76,7 +142,7 @@ export default function ActivityCard({
       )}
 
       {bookingUrl && (
-        <div style={{ position: 'absolute', bottom: '12px', right: '12px', opacity: 0.5 }}>
+        <div style={{ position: 'absolute', bottom: '10px', right: '10px', opacity: 0.5 }}>
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="12"

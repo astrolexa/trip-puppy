@@ -65,7 +65,7 @@ export default function LoginPage() {
       <div className={styles.starryOverlay} />
 
       <div className={`${styles.loginCard} glass`}>
-        <h2 className={styles.logoTitle}>TripPoppy</h2>
+        <h2 className={styles.logoTitle}>TripPuppy</h2>
         <p className={styles.logoSub}>2026 荷蘭芬蘭冬季探索之旅</p>
 
         {error && (
@@ -133,7 +133,6 @@ export default function LoginPage() {
 
         <div className={styles.usersHint}>
           編輯帳號請輸入 <code>vada</code> 或 <code>fang</code><br />
-          預設登入密碼皆為 <code>1234</code>
         </div>
       </div>
     </div>

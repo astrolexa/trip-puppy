@@ -39,7 +39,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: '未登入' }, { status: 401 });
     }
 
-    const { dayId, time, title, description, locationName, bookingUrl, bookingTag } = await req.json();
+    const { dayId, time, title, description, locationName, bookingUrl, bookingTag, category } = await req.json();
 
     if (!dayId || !title) {
       return NextResponse.json({ error: '缺少必要欄位（天ID與標題）' }, { status: 400 });
@@ -69,6 +69,7 @@ export async function POST(req: Request) {
         locationName,
         bookingUrl,
         bookingTag,
+        category,
         sequence: newSequence,
       },
     });
