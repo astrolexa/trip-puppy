@@ -17,5 +17,5 @@ RUN npm run build
 # Expose Next.js server port
 EXPOSE 3000
 
-# Start the production server
-CMD ["npm", "run", "start"]
+# Start the production server with automatic schema push and seeding
+CMD ["sh", "-c", "npx prisma db push && npx prisma db seed && npm run start"]
