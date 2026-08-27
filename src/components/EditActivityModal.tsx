@@ -13,6 +13,8 @@ interface ActivityData {
   bookingTag: string;
   description: string;
   category: string;
+  cost?: number | null;
+  currency?: string;
 }
 
 interface EditActivityModalProps {
@@ -37,8 +39,69 @@ export default function EditActivityModal({
   const [bookingTag, setBookingTag] = useState('尚須訂位');
   const [category, setCategory] = useState('sightseeing');
   const [description, setDescription] = useState('');
+  const [cost, setCost] = useState<string>('');
+  const [currency, setCurrency] = useState<string>('EUR');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const handlePaste = async (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+
+    let imageFile: File | null = null;
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      if (item.type.indexOf('image') !== -1) {
+        imageFile = item.getAsFile();
+        break;
+      }
+    }
+
+    if (imageFile) {
+      e.preventDefault();
+
+      const textarea = e.currentTarget;
+      const selectionStart = textarea.selectionStart;
+      const selectionEnd = textarea.selectionEnd;
+      
+      const placeholder = '\n![正在上傳圖片...]()\n';
+      const newText = 
+        description.substring(0, selectionStart) + 
+        placeholder + 
+        description.substring(selectionEnd);
+      
+      setDescription(newText);
+
+      try {
+        const formData = new FormData();
+        formData.append('file', imageFile);
+
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData,
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || '上傳失敗');
+        }
+
+        const imgMarkdown = `\n![圖片](${data.url})\n`;
+        const finalizedText = 
+          description.substring(0, selectionStart) + 
+          imgMarkdown + 
+          description.substring(selectionEnd);
+          
+        setDescription(finalizedText);
+      } catch (err: any) {
+        alert(err.message || '圖片上傳失敗');
+        const rollbackText = 
+          description.substring(0, selectionStart) + 
+          description.substring(selectionEnd);
+        setDescription(rollbackText);
+      }
+    }
+  };
 
   useEffect(() => {
     if (activity) {
@@ -49,6 +112,8 @@ export default function EditActivityModal({
       setBookingTag(activity.bookingTag || '尚須訂位');
       setCategory(activity.category || 'sightseeing');
       setDescription(activity.description || '');
+      setCost(activity.cost !== undefined && activity.cost !== null ? String(activity.cost) : '');
+      setCurrency(activity.currency || 'EUR');
     } else {
       setTitle('');
       setTime('');
@@ -57,6 +122,8 @@ export default function EditActivityModal({
       setBookingTag('尚須訂位');
       setCategory('sightseeing');
       setDescription('');
+      setCost('');
+      setCurrency('EUR');
     }
     setError('');
   }, [activity, isOpen]);
@@ -67,6 +134,10 @@ export default function EditActivityModal({
     e.preventDefault();
     if (!title.trim()) {
       setError('標題為必填欄位');
+      return;
+    }
+    if (cost !== '' && isNaN(Number(cost))) {
+      setError('金額必須為有效數字');
       return;
     }
 
@@ -83,6 +154,8 @@ export default function EditActivityModal({
         bookingTag,
         category,
         description: description.trim(),
+        cost: cost !== '' ? Number(cost) : null,
+        currency,
       });
       onClose();
     } catch (err: any) {
@@ -177,6 +250,36 @@ export default function EditActivityModal({
             </div>
           </div>
 
+          <div className={styles.formRow}>
+            <div className={styles.formField}>
+              <label htmlFor="cost">預算金額</label>
+              <input
+                type="number"
+                id="cost"
+                value={cost}
+                onChange={(e) => setCost(e.target.value)}
+                placeholder="例如：50"
+                step="any"
+                min="0"
+                className={styles.modalInput}
+              />
+            </div>
+
+            <div className={styles.formField}>
+              <label htmlFor="currency">貨幣選擇</label>
+              <select
+                id="currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className={styles.modalSelect}
+              >
+                <option value="EUR">歐元 (€ - EUR)</option>
+                <option value="TWD">台幣 (NT$ - TWD)</option>
+                <option value="USD">美元 ($ - USD)</option>
+              </select>
+            </div>
+          </div>
+
           <div className={styles.formField}>
             <label htmlFor="bookingUrl">訂位 / 行程超連結 (KKday, GetYourGuide...)</label>
             <input
@@ -195,7 +298,8 @@ export default function EditActivityModal({
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="輸入班機資訊、確認號碼或是活動備忘..."
+              onPaste={handlePaste}
+              placeholder="輸入班機資訊、確認號碼或是活動備忘，支援直接貼上(Paste)圖片..."
               className={`${styles.modalInput} ${styles.modalTextarea}`}
             />
           </div>

@@ -10,6 +10,47 @@ interface MapSidebarProps {
   onDelete: (activityId: string) => Promise<void>;
 }
 
+const renderDescriptionWithImages = (text: string) => {
+  // Regex to split by Markdown image ![alt](url) OR a plain image URL
+  const regex = /(!\[.*?\]\((?:https?:\/\/|\/)[^\s]+?\)|(?:https?:\/\/|\/)[^\s]+?\.(?:png|jpg|jpeg|gif|webp|svg))/gi;
+  const parts = text.split(regex);
+  
+  return parts.map((part, idx) => {
+    // Check if it is a Markdown image
+    const mdMatch = part.match(/!\[(.*?)\]\(((?:https?:\/\/|\/).*?)\)/i);
+    if (mdMatch) {
+      const alt = mdMatch[1];
+      const url = mdMatch[2];
+      return (
+        <div key={idx} className="notes-image-container" style={{ margin: '10px 0' }}>
+          <img 
+            src={url} 
+            alt={alt || "行程圖片"} 
+            style={{ width: '100%', borderRadius: '12px', maxHeight: '220px', objectFit: 'cover', display: 'block', border: '1px solid rgba(255,255,255,0.1)' }} 
+          />
+          {alt && <div style={{ fontSize: '0.75rem', color: '#a0aec0', textAlign: 'center', marginTop: '4px' }}>{alt}</div>}
+        </div>
+      );
+    }
+    
+    // Check if it is a plain image URL
+    const isPlainImgUrl = part.match(/^(?:https?:\/\/|\/)[^\s]+?\.(?:png|jpg|jpeg|gif|webp|svg)$/i);
+    if (isPlainImgUrl) {
+      return (
+        <div key={idx} className="notes-image-container" style={{ margin: '10px 0' }}>
+          <img 
+            src={part} 
+            alt="行程圖片" 
+            style={{ width: '100%', borderRadius: '12px', maxHeight: '220px', objectFit: 'cover', display: 'block', border: '1px solid rgba(255,255,255,0.1)' }} 
+          />
+        </div>
+      );
+    }
+    
+    return <span key={idx}>{part}</span>;
+  });
+};
+
 export default function MapSidebar({
   activity,
   onClose,
@@ -101,7 +142,7 @@ export default function MapSidebar({
             <div className={styles.detailSection}>
               <span className={styles.sectionLabel}>活動備忘與說明</span>
               <div className={styles.sectionValue} style={{ whiteSpace: 'pre-wrap' }}>
-                {description}
+                {renderDescriptionWithImages(description)}
               </div>
             </div>
           )}

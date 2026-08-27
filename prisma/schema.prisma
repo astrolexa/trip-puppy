@@ -48,5 +48,7 @@ model Activity {
   bookingUrl    String?      // Link to GetYourGuide / KKday
   bookingTag    String?      // "尚須訂位" / "已訂位" / "已付款" / "須尋找"
   category      String?      // "lunch" / "dinner" / "hotel" / "tour" / "sightseeing"
+  cost          Float?
+  currency      String?      @default("EUR")
   sequence      Int          @default(0) // Ordering within the day
 }

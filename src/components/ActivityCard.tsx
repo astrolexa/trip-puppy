@@ -2,6 +2,7 @@
 
 import React from 'react';
 import styles from '@/styles/dashboard.module.css';
+import { parseTimeRange } from '@/lib/time';
 
 interface ActivityCardProps {
   activity: {
@@ -12,10 +13,30 @@ interface ActivityCardProps {
     bookingTag?: string;
     bookingUrl?: string;
     category?: string;
+    description?: string;
+    cost?: number | null;
+    currency?: string;
   };
   isActive: boolean;
   onClick: () => void;
+  isCompact?: boolean;
+  showCost?: boolean;
 }
+
+const extractFirstImageUrl = (description?: string): string | null => {
+  if (!description) return null;
+  // Match Markdown image syntax: ![alt](url)
+  const mdImgRegex = /!\[.*?\]\(((?:https?:\/\/|\/).*?)\)/i;
+  const mdMatch = description.match(mdImgRegex);
+  if (mdMatch) return mdMatch[1];
+  
+  // Match plain image URL
+  const plainUrlRegex = /((?:https?:\/\/|\/)[^\s]+?\.(?:png|jpg|jpeg|gif|webp|svg))/i;
+  const plainMatch = description.match(plainUrlRegex);
+  if (plainMatch) return plainMatch[1];
+  
+  return null;
+};
 
 export function detectCategory(activity: any): string {
   if (activity.category) return activity.category;
@@ -50,9 +71,16 @@ export default function ActivityCard({
   activity,
   isActive,
   onClick,
+  isCompact = false,
+  showCost = false,
 }: ActivityCardProps) {
-  const { time, title, locationName, bookingTag, bookingUrl } = activity;
+  const { time, title, locationName, bookingTag, bookingUrl, description, cost, currency } = activity;
   const category = detectCategory(activity);
+  
+  const parsedTime = parseTimeRange(time);
+  const displayTime = parsedTime ? `${parsedTime.startStr} - ${parsedTime.endStr}` : time;
+
+  const firstImage = extractFirstImageUrl(description);
 
   // Resolve status tag badge class
   const getBadgeClass = (tag?: string) => {
@@ -102,7 +130,7 @@ export default function ActivityCard({
 
   return (
     <div
-      className={`${styles.activityCard} ${isActive ? styles.activityCardActive : ''} ${getCategoryClass(category)}`}
+      className={`${styles.activityCard} ${isActive ? styles.activityCardActive : ''} ${getCategoryClass(category)} ${isCompact ? styles.activityCardCompact : ''}`}
       onClick={onClick}
     >
       <div className={styles.cardHeader}>
@@ -110,35 +138,71 @@ export default function ActivityCard({
           <span className={styles.categoryIndicator} title={category}>
             {getCategoryIcon(category)}
           </span>
-          {time && <span className={styles.cardTime}>{time}</span>}
+          {displayTime && <span className={styles.cardTime}>{displayTime}</span>}
         </div>
-        {bookingTag && (
-          <span className={`badge ${getBadgeClass(bookingTag)}`}>
-            {bookingTag}
-          </span>
-        )}
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+          {showCost && cost !== undefined && cost !== null && (
+            <span className={styles.costBadge}>
+              {currency === 'TWD' ? 'NT$' : currency === 'USD' ? '$' : '€'}{cost}
+            </span>
+          )}
+          {bookingTag && (
+            <span className={`badge ${getBadgeClass(bookingTag)}`}>
+              {bookingTag}
+            </span>
+          )}
+        </div>
       </div>
 
-      <div className={styles.cardTitle}>{title}</div>
-
-      {locationName && (
-        <div className={styles.cardLocation}>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="12"
-            height="12"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-            <circle cx="12" cy="10" r="3" />
-          </svg>
-          <span>{locationName}</span>
+      {firstImage ? (
+        <div className={styles.cardBodyWithImage}>
+          <img src={firstImage} className={styles.cardThumbnail} alt={title} />
+          <div className={styles.cardTextContent}>
+            <div className={styles.cardTitle}>{title}</div>
+            {locationName && (
+              <div className={styles.cardLocation}>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+                <span>{locationName}</span>
+              </div>
+            )}
+          </div>
         </div>
+      ) : (
+        <>
+          <div className={styles.cardTitle}>{title}</div>
+          {locationName && (
+            <div className={styles.cardLocation}>
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>{locationName}</span>
+            </div>
+          )}
+        </>
       )}
 
       {bookingUrl && (

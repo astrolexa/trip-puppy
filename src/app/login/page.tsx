@@ -65,7 +65,11 @@ export default function LoginPage() {
       <div className={styles.starryOverlay} />
 
       <div className={`${styles.loginCard} glass`}>
-        <h2 className={styles.logoTitle}>TripPuppy</h2>
+        <h2 className={styles.logoTitle}>
+          <span>Trip</span>
+          <img src="/logo-puppy.png" className={styles.logoIcon} alt="Logo Puppy" />
+          <span>Puppy</span>
+        </h2>
         <p className={styles.logoSub}>2026 荷蘭芬蘭冬季探索之旅</p>
 
         {error && (

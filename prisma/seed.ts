@@ -13,24 +13,25 @@ async function main() {
   console.log('Start seeding...');
 
   // Hash password
-  const passwordHash = await bcrypt.hash('1234', 10);
+  const hashVada = await bcrypt.hash('REDACTED', 10);
+  const hashFang = await bcrypt.hash('REDACTED', 10);
 
   // 1. Seed Users
   const user1 = await prisma.user.upsert({
     where: { username: 'vada' },
-    update: { passwordHash },
+    update: { passwordHash: hashVada },
     create: {
       username: 'vada',
-      passwordHash,
+      passwordHash: hashVada,
     },
   });
 
   const user2 = await prisma.user.upsert({
     where: { username: 'fang' },
-    update: { passwordHash },
+    update: { passwordHash: hashFang },
     create: {
       username: 'fang',
-      passwordHash,
+      passwordHash: hashFang,
     },
   });
 

@@ -25,6 +25,9 @@
   background: linear-gradient(135deg, #fff, hsl(var(--aurora)), hsl(var(--polar)));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .headerActions {
@@ -325,6 +328,15 @@
   font-size: 0.8rem;
   color: #cbd5e0;
   margin-top: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.cardLocation span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
 }
 
 .cardLocation svg {
@@ -677,11 +689,20 @@
     gap: 16px;
   }
   .timelineContainer {
-    flex-direction: column;
-    gap: 16px;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch !important;
+    gap: 16px !important;
+    padding: 0 16px 16px 16px !important;
+    scroll-behavior: smooth;
+    height: auto;
   }
   .dayColumn {
-    width: 100% !important;
+    width: calc(100vw - 48px) !important;
+    max-width: 320px;
+    flex-shrink: 0 !important;
+    scroll-snap-align: center !important;
     padding: 12px;
   }
   .activityCard {
@@ -1342,6 +1363,9 @@
   background: linear-gradient(135deg, #0b132b, hsl(var(--aurora)), hsl(var(--polar))) !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
 }
 :global(.light-theme) .userInfo {
   background: rgba(0, 0, 0, 0.04) !important;
@@ -1499,4 +1523,398 @@
 :global(.light-theme) .categoryDateLabel div {
   color: #0b132b !important;
 }
+
+/* --- TIMELINE GRID VIEW STYLES --- */
+
+.timelineActivityList {
+  padding-left: 0 !important;
+}
+
+.timelineActivityList::before {
+  display: none !important;
+}
+
+.timelineGrid {
+  position: relative;
+  width: 100%;
+  padding-left: 55px; /* Leave space for hour markers on the left */
+  box-sizing: border-box;
+}
+
+.hourRow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+
+.hourLabel {
+  position: absolute;
+  left: 0;
+  width: 45px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #a0aec0;
+  text-align: right;
+  transform: translateY(-50%);
+}
+
+:global(.light-theme) .hourLabel {
+  color: #718096;
+}
+
+.hourLine {
+  position: absolute;
+  left: 50px;
+  right: 0;
+  height: 1px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.07);
+}
+
+:global(.light-theme) .hourLine {
+  border-top-color: rgba(0, 0, 0, 0.06);
+}
+
+.timelineCardsContainer {
+  position: absolute;
+  left: 55px;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
+.absoluteCardWrapper {
+  position: absolute;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 10;
+  cursor: grab;
+  user-select: none;
+}
+
+.absoluteCardWrapperDragging {
+  cursor: grabbing !important;
+  transition: none !important;
+  z-index: 100 !important;
+  opacity: 0.9;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3) !important;
+}
+
+.absoluteCardWrapper:hover {
+  z-index: 20;
+}
+
+.absoluteCardWrapper > div {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Compact Card styles */
+.activityCardCompact {
+  padding: 4px 10px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.activityCardCompact .cardHeader {
+  margin-bottom: 1px !important;
+  gap: 4px !important;
+  flex-wrap: nowrap;
+}
+
+.activityCardCompact .cardTitle {
+  font-size: 0.8rem !important;
+  margin-top: 1px !important;
+  margin-bottom: 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2 !important;
+}
+
+.activityCardCompact .cardLocation {
+  display: none !important;
+}
+
+.activityCardCompact :global(.badge) {
+  font-size: 0.6rem !important;
+  padding: 1px 4px !important;
+  border-radius: 3px !important;
+}
+
+/* Unscheduled section styling */
+.unscheduledSection {
+  margin-bottom: 24px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+:global(.light-theme) .unscheduledSection {
+  background: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.unscheduledTitle {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #a0aec0;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  letter-spacing: 0.05em;
+}
+
+:global(.light-theme) .unscheduledTitle {
+  color: #718096;
+}
+
+.unscheduledList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Absolute Live Pikachu Avatar */
+.liveAvatarAbsolute {
+  position: absolute;
+  left: -55px; /* Offset to align with the hour line start */
+  right: 0;
+  height: 2px;
+  z-index: 15;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+}
+
+.liveAvatarLine {
+  position: absolute;
+  left: 50px;
+  right: 0;
+  height: 2px;
+  background: #ffde00;
+  box-shadow: 0 0 8px rgba(255, 222, 0, 0.6);
+}
+
+.pikachuAvatarAbsolute {
+  position: absolute;
+  left: 18px; /* Positioned right on top of the vertical line area */
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  transform: translateY(-50%);
+  animation: pikachu-jump 0.6s infinite alternate cubic-bezier(0.25, 0.8, 0.25, 1);
+  z-index: 16;
+}
+
+.liveAvatarTimeLabelAbsolute {
+  position: absolute;
+  left: 55px;
+  font-size: 0.65rem;
+  color: #0b132b;
+  background: #ffde00;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-weight: 800;
+  transform: translateY(-50%);
+  box-shadow: 0 0 6px rgba(255, 222, 0, 0.5);
+  pointer-events: none;
+}
+
+.noActivities {
+  font-size: 0.8rem;
+  color: #718096;
+  text-align: center;
+  margin-top: 32px;
+  font-style: italic;
+}
+
+.liveAvatarStatusBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 222, 0, 0.05);
+  border: 1px dashed rgba(255, 222, 0, 0.25);
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  color: #ffde00;
+  font-weight: 700;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+:global(.light-theme) .liveAvatarStatusBanner {
+  background: rgba(255, 222, 0, 0.15);
+  border-color: rgba(220, 190, 0, 0.4);
+  color: #8c7600;
+}
+
+.pikachuAvatarMini {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  animation: pikachu-jump 0.6s infinite alternate cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* Vertical grid track line on the left */
+.timelineGrid::before {
+  content: '';
+  position: absolute;
+  left: 50px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  border-left: 1.5px dashed rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+:global(.light-theme) .timelineGrid::before {
+  border-left-color: rgba(0, 0, 0, 0.12);
+}
+
+/* Timeline Gap Break divider styling */
+.timelineGapBreak {
+  position: relative;
+  padding-left: 55px;
+  height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.gapTimeLabel {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #a0aec0;
+  position: absolute;
+  left: 0;
+  width: 45px;
+  text-align: right;
+  pointer-events: none;
+}
+
+:global(.light-theme) .gapTimeLabel {
+  color: #718096;
+}
+
+.gapTimeLabelTop {
+  top: 0;
+  transform: translateY(-50%);
+}
+
+.gapTimeLabelBottom {
+  bottom: 0;
+  transform: translateY(50%);
+}
+
+.gapLine {
+  position: absolute;
+  left: 50px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  border-left: 1.5px dashed rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+:global(.light-theme) .gapLine {
+  border-left-color: rgba(0, 0, 0, 0.12);
+}
+
+/* Card body with image layout */
+.cardBodyWithImage {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 6px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.cardThumbnail {
+  width: 72px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+:global(.light-theme) .cardThumbnail {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.cardTextContent {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Adjustments inside compact cards */
+.activityCardCompact .cardThumbnail {
+  width: 60px;
+  height: 36px;
+  border-radius: 6px;
+}
+
+.activityCardCompact .cardBodyWithImage {
+  margin-top: 2px !important;
+}
+
+/* Cost Badge & Daily Summary */
+.costBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  border-radius: 6px;
+  background: rgba(0, 245, 212, 0.1);
+  border: 1px solid rgba(0, 245, 212, 0.3);
+  color: hsl(var(--aurora));
+  white-space: nowrap;
+}
+
+:global(.light-theme) .costBadge {
+  background: rgba(0, 180, 160, 0.08);
+  border-color: rgba(0, 180, 160, 0.2);
+  color: #007a6e;
+}
+
+.dayCostSummary {
+  margin: 0 16px 8px 16px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+  font-size: 0.75rem;
+  color: #a0aec0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+:global(.light-theme) .dayCostSummary {
+  background: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.06);
+  color: #4a5568;
+}
+
+.logoIcon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  flex-shrink: 0;
+  -webkit-text-fill-color: initial;
+}
+
 

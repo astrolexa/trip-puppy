@@ -23,6 +23,8 @@ interface TripBannerProps {
   onSelectTag: (tag: string | null) => void;
   activeFilterTag: string | null;
   themeMode: 'dark' | 'light';
+  currentUser?: any;
+  totalCost?: { eur: number; twd: number; usd: number } | null;
 }
 
 export default function TripBanner({
@@ -32,6 +34,8 @@ export default function TripBanner({
   onSelectTag,
   activeFilterTag,
   themeMode,
+  currentUser = null,
+  totalCost = null,
 }: TripBannerProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -210,6 +214,22 @@ export default function TripBanner({
             </div>
             <div className={styles.statLabel}>須尋找</div>
           </div>
+          {currentUser?.username === 'vada' && totalCost && (totalCost.eur > 0 || totalCost.twd > 0 || totalCost.usd > 0) && (
+            <div
+              className={`${styles.statCard} ${styles.statCardCost}`}
+              style={{ cursor: 'default' }}
+              title="總預算花費估算"
+            >
+              <div className={styles.statVal} style={{ color: 'hsl(var(--aurora))', fontSize: '0.9rem' }}>
+                {[
+                  totalCost.eur > 0 ? `€${totalCost.eur}` : '',
+                  totalCost.usd > 0 ? `$${totalCost.usd}` : '',
+                  totalCost.twd > 0 ? `NT$${totalCost.twd}` : '',
+                ].filter(Boolean).join(' + ')}
+              </div>
+              <div className={styles.statLabel}>總預算估算</div>
+            </div>
+          )}
         </div>
       </div>
 

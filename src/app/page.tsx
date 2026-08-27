@@ -31,10 +31,45 @@ export default function DashboardPage() {
   const [selectedDayMobile, setSelectedDayMobile] = useState<number>(1);
   const [isMobile, setIsMobile] = useState(false);
   const [currentTime, setCurrentTime] = useState('12:00');
+  const [showCost, setShowCost] = useState(false);
 
-  // Touch swipe states
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  // Load configuration from local storage on mount
+  useEffect(() => {
+    const saved = localStorage.getItem('trip-show-cost');
+    if (saved !== null) {
+      setShowCost(saved === 'true');
+    }
+  }, []);
+
+  const toggleShowCost = () => {
+    const nextVal = !showCost;
+    setShowCost(nextVal);
+    localStorage.setItem('trip-show-cost', String(nextVal));
+  };
+
+  const calculateOverallTotalCost = () => {
+    let eur = 0;
+    let twd = 0;
+    let usd = 0;
+    days.forEach((day: any) => {
+      if (day.activities) {
+        day.activities.forEach((act: any) => {
+          if (act.cost) {
+            if (act.currency === 'TWD') {
+              twd += Number(act.cost);
+            } else if (act.currency === 'USD') {
+              usd += Number(act.cost);
+            } else {
+              eur += Number(act.cost);
+            }
+          }
+        });
+      }
+    });
+    return { eur, twd, usd };
+  };
+
+  const totalCost = calculateOverallTotalCost();
 
   const router = useRouter();
 
@@ -82,29 +117,37 @@ export default function DashboardPage() {
     // Smooth scroll the timeline container horizontally to target column
     const element = document.getElementById(`day-column-${dayNumber}`);
     if (element) {
-      element.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+      element.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
     }
   };
 
-  // Swipe logic handlers
-  const minSwipeDistance = 50;
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setTouchEnd(null);
-    setTouchStart(e.targetTouches[0].clientX);
-  };
-  const handleTouchMove = (e: React.TouchEvent) => {
-    setTouchEnd(e.targetTouches[0].clientX);
-  };
-  const handleTouchEnd = () => {
-    if (!touchStart || !touchEnd) return;
-    const distance = touchStart - touchEnd;
-    const isLeftSwipe = distance > minSwipeDistance;
-    const isRightSwipe = distance < -minSwipeDistance;
-
-    if (isLeftSwipe && selectedDayMobile < days.length) {
-      setSelectedDayMobile(prev => prev + 1);
-    } else if (isRightSwipe && selectedDayMobile > 1) {
-      setSelectedDayMobile(prev => prev - 1);
+  // Scroll sync handler for mobile swipe
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const container = e.currentTarget;
+    
+    // Find which day-column is closest to the center of container viewport
+    const columns = container.querySelectorAll('[id^="day-column-"]');
+    let closestDayNumber = selectedDayMobile;
+    let minDistance = Infinity;
+    
+    columns.forEach(col => {
+      const rect = col.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      const distance = Math.abs(
+        (rect.left + rect.width / 2) - (containerRect.left + containerRect.width / 2)
+      );
+      if (distance < minDistance) {
+        minDistance = distance;
+        const idAttr = col.getAttribute('id') || '';
+        const match = idAttr.match(/day-column-(\d+)/);
+        if (match) {
+          closestDayNumber = parseInt(match[1], 10);
+        }
+      }
+    });
+    
+    if (closestDayNumber !== selectedDayMobile) {
+      setSelectedDayMobile(closestDayNumber);
     }
   };
 
@@ -343,6 +386,46 @@ export default function DashboardPage() {
     }
   };
 
+  const handleUpdateActivityTime = async (activityId: string, newTime: string) => {
+    try {
+      // Find the activity in our local days state
+      let foundActivity: any = null;
+      for (const day of days) {
+        const act = day.activities.find((a: any) => a.id === activityId);
+        if (act) {
+          foundActivity = act;
+          break;
+        }
+      }
+
+      if (!foundActivity) {
+        throw new Error('找不到該活動');
+      }
+
+      const res = await fetch(`/api/itinerary/${activityId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...foundActivity,
+          time: newTime,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || '更新時間失敗');
+      }
+
+      await fetchData();
+
+      if (selectedActivity?.id === activityId) {
+        setSelectedActivity(data.activity);
+      }
+    } catch (err: any) {
+      alert(err.message || '更新時間失敗，請檢查網路與權限');
+    }
+  };
+
   // Filter items in horizontal columns when tag filter is selected
   const getFilteredDays = () => {
     if (!filterTag) return days;
@@ -431,20 +514,26 @@ export default function DashboardPage() {
 
   if (!trip) return null;
 
-  const currentFilteredDays = getFilteredDays();
-  const visibleDays = isMobile
-    ? currentFilteredDays.filter(d => d.dayNumber === selectedDayMobile)
-    : currentFilteredDays;
+  const visibleDays = getFilteredDays();
 
   return (
     <div className={styles.dashboardContainer}>
       {/* Navbar Header */}
       <header className={`${styles.header} glass`}>
-        <div className={styles.logo}>TripPuppy</div>
+        <div className={styles.logo}>
+          <span>Trip</span>
+          <img src="/logo-puppy.png" className={styles.logoIcon} alt="Logo Puppy" />
+          <span>Puppy</span>
+        </div>
         <div className={styles.headerActions}>
           {/* Light/Dark Toggle */}
           <button onClick={toggleThemeMode} className={styles.themeToggleBtn}>
             {themeMode === 'dark' ? '☀️ 淺色' : '🌙 深色'}
+          </button>
+
+          {/* Show/Hide Cost Toggle */}
+          <button onClick={toggleShowCost} className={styles.themeToggleBtn} title={showCost ? '隱藏金額' : '顯示金額'}>
+            {showCost ? '🙈 隱藏金額' : '💰 顯示金額'}
           </button>
 
           {/* User Profile Avatar Trigger */}
@@ -472,6 +561,8 @@ export default function DashboardPage() {
         onSelectTag={(tag) => setFilterTag(filterTag === tag ? null : tag)}
         activeFilterTag={filterTag}
         themeMode={themeMode}
+        currentUser={currentUser}
+        totalCost={totalCost}
       />
 
       {/* View Tabs & Mobile navigation */}
@@ -547,11 +638,9 @@ export default function DashboardPage() {
           /* Horizontal Calendar Columns */
           <div
             className={styles.timelineContainer}
-            onTouchStart={isMobile ? handleTouchStart : undefined}
-            onTouchMove={isMobile ? handleTouchMove : undefined}
-            onTouchEnd={isMobile ? handleTouchEnd : undefined}
+            onScroll={isMobile ? handleScroll : undefined}
           >
-            {visibleDays.map((day) => (
+            {visibleDays.map((day: any) => (
               <DayColumn
                 key={day.id}
                 day={day}
@@ -561,6 +650,9 @@ export default function DashboardPage() {
                 isToday={isDayLiveToday(day)}
                 currentTime={currentTime}
                 avatarUrl={avatar}
+                onUpdateActivityTime={handleUpdateActivityTime}
+                showCost={showCost}
+                currentUser={currentUser}
               />
             ))}
           </div>
@@ -585,6 +677,7 @@ export default function DashboardPage() {
                       activity={item.activity}
                       isActive={selectedActivity?.id === item.activity.id}
                       onClick={() => handleSelectActivity(item.activity)}
+                      showCost={showCost}
                     />
                   </div>
                 </div>
