@@ -5,13 +5,13 @@ WORKDIR /app
 
 # Install dependencies
 COPY package.json package-lock.json ./
+COPY prisma ./prisma/
 RUN npm install
 
 # Copy project files
 COPY . .
 
-# Generate Prisma Client types and build the production Next.js application
-RUN npx prisma generate
+# Build the production Next.js application
 RUN npm run build
 
 # Expose Next.js server port
