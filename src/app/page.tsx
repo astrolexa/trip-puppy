@@ -8,6 +8,10 @@ import DayColumn from '@/components/DayColumn';
 import MapSidebar from '@/components/MapSidebar';
 import EditActivityModal from '@/components/EditActivityModal';
 import ActivityCard, { detectCategory } from '@/components/ActivityCard';
+import DownloadModal from '@/components/DownloadModal';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
+import * as XLSX from 'xlsx';
 
 export default function DashboardPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
@@ -32,6 +36,9 @@ export default function DashboardPage() {
   const [isMobile, setIsMobile] = useState(false);
   const [currentTime, setCurrentTime] = useState('12:00');
   const [showCost, setShowCost] = useState(false);
+
+  // Download State
+  const [isDownloadModalOpen, setIsDownloadModalOpen] = useState(false);
 
   // Load configuration from local storage on mount
   useEffect(() => {
@@ -329,9 +336,9 @@ export default function DashboardPage() {
     setSelectedActivity(activity);
   };
 
-  const handleAddActivityClick = (dayId: string) => {
+  const handleAddActivityClick = (dayId: string, initialTime?: string) => {
     setModalDayId(dayId);
-    setModalActivity(null);
+    setModalActivity(initialTime ? { time: initialTime } : null);
     setIsModalOpen(true);
   };
 
@@ -339,6 +346,7 @@ export default function DashboardPage() {
     setModalActivity(activity);
     setModalDayId(activity.dayId);
     setIsModalOpen(true);
+    setSelectedActivity(null);
   };
 
   const handleDeleteActivity = async (activityId: string) => {
@@ -383,6 +391,210 @@ export default function DashboardPage() {
 
     if (isEditing && selectedActivity?.id === activityData.id) {
       setSelectedActivity(data.activity);
+    }
+  };
+
+  const handleQuickAddNote = async (dayId: string, time: string, note: string) => {
+    try {
+      const res = await fetch(`/api/itinerary`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dayId,
+          title: note,
+          time,
+          category: 'memo',
+          bookingTag: '',
+          locationName: '',
+          bookingUrl: '',
+          description: '',
+          cost: null,
+          currency: 'EUR'
+        })
+      });
+      if (res.ok) {
+        fetchData();
+      } else {
+        alert('新增備註失敗');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('新增備註失敗');
+    }
+  };
+
+  const handleDownloadAction = async (selectedDaysNum: number[], type: 'pdf' | 'image' | 'excel') => {
+    // Filter days to download
+    const daysToDownload = days.filter(d => selectedDaysNum.includes(d.dayNumber)).sort((a,b) => a.dayNumber - b.dayNumber);
+    if (daysToDownload.length === 0) return;
+
+    if (type === 'excel') {
+      const excelData: any[] = [];
+      daysToDownload.forEach(day => {
+        // Sort activities by time
+        const sortedActs = [...day.activities].sort((a, b) => {
+          if (!a.time) return 1;
+          if (!b.time) return -1;
+          return a.time.localeCompare(b.time);
+        });
+
+        sortedActs.forEach(act => {
+          excelData.push({
+            '天數 (Day)': `Day ${day.dayNumber}`,
+            '日期 (Date)': new Date(day.date).toLocaleDateString('zh-TW'),
+            '時間 (Time)': act.time || '未定',
+            '活動標題 (Title)': act.title,
+            '地點 (Location)': act.locationName || '',
+            '花費 (Cost)': act.cost ? `${act.currency} ${act.cost}` : '',
+            '訂位狀態 (Status)': act.bookingTag || '',
+            '備註 (Notes)': act.description || ''
+          });
+        });
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(excelData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "行程表");
+      XLSX.writeFile(workbook, `trip_puppy_itinerary.xlsx`);
+      return;
+    }
+
+    if (type === 'image' || type === 'pdf') {
+      // Create a temporary hidden container to render cards at full width to capture without overlap
+      const container = document.createElement('div');
+      container.style.position = 'absolute';
+      container.style.top = '-9999px';
+      container.style.left = '-9999px';
+      container.style.width = '1200px'; // Give it a fixed wide width for clear rendering
+      container.style.backgroundColor = '#0b1021';
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column';
+      container.style.gap = '20px';
+      container.style.padding = '40px';
+      document.body.appendChild(container);
+
+      // Copy the HTML of the selected Day Columns
+      daysToDownload.forEach(day => {
+        const originalCol = document.getElementById(`day-column-${day.dayNumber}`);
+        if (originalCol) {
+          const clone = originalCol.cloneNode(true) as HTMLElement;
+          // Clean up clone styles for better flat rendering
+          clone.style.width = '100%';
+          clone.style.minWidth = '100%';
+          clone.style.maxWidth = '100%';
+          clone.style.height = 'auto';
+          clone.style.overflow = 'visible';
+
+          // Force cards to expand and stack relatively instead of overlapping absolutely
+          const cardWrappers = clone.querySelectorAll('[class*="absoluteCardWrapper"]');
+          cardWrappers.forEach(w => {
+            const el = w as HTMLElement;
+            el.style.position = 'relative';
+            el.style.top = 'auto';
+            el.style.left = 'auto';
+            el.style.height = 'auto';
+            el.style.width = '100%';
+            el.style.marginBottom = '16px';
+            el.style.transform = 'none';
+          });
+
+          // Remove compact class so inner contents like location show up, and ensure height is auto
+          const innerCards = clone.querySelectorAll('[class*="activityCard"]');
+          innerCards.forEach(c => {
+            const el = c as HTMLElement;
+            el.style.height = 'auto';
+            // Use regex to remove compact class to reveal hidden details
+            el.className = el.className.replace(/activityCardCompact[^\s]*/g, '');
+            const loc = el.querySelector('[class*="cardLocation"]') as HTMLElement;
+            if (loc) loc.style.display = 'flex';
+            
+            // Reveal the description details injected for export
+            const details = el.querySelector('.pdf-export-details') as HTMLElement;
+            if (details) {
+              details.style.display = 'block';
+              // Adapt light theme text color for export
+              if (document.body.classList.contains('light-theme')) {
+                details.style.color = '#4a5568';
+              }
+            }
+          });
+
+          // Hide hour grids and live indicators because absolute positioning is removed
+          const gridsToHide = clone.querySelectorAll('[class*="hourRow"], [class*="liveAvatar"], [class*="timelineGapBreak"]');
+          gridsToHide.forEach(g => {
+            (g as HTMLElement).style.display = 'none';
+          });
+
+          const gridContainers = clone.querySelectorAll('[class*="timelineGrid"]');
+          gridContainers.forEach(g => {
+            const el = g as HTMLElement;
+            el.style.height = 'auto';
+            el.style.paddingLeft = '0';
+          });
+
+          container.appendChild(clone);
+        }
+      });
+
+      try {
+        if (type === 'image') {
+          const canvas = await html2canvas(container, {
+            backgroundColor: '#0b1021',
+            scale: 2, // Higher quality
+            useCORS: true
+          });
+          const imgData = canvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.href = imgData;
+          link.download = `trip_puppy_itinerary.png`;
+          link.click();
+        } else if (type === 'pdf') {
+          const pdf = new jsPDF('p', 'mm', 'a4');
+          const pdfWidth = pdf.internal.pageSize.getWidth();
+          const pdfHeight = pdf.internal.pageSize.getHeight();
+          
+          for (let i = 0; i < daysToDownload.length; i++) {
+            const day = daysToDownload[i];
+            const originalCol = document.getElementById(`day-column-${day.dayNumber}`);
+            if (originalCol) {
+              const singleContainer = document.createElement('div');
+              singleContainer.style.position = 'absolute';
+              singleContainer.style.top = '-9999px';
+              singleContainer.style.left = '-9999px';
+              singleContainer.style.width = '800px';
+              singleContainer.style.padding = '20px';
+              singleContainer.style.backgroundColor = '#0b1021';
+              
+              const clone = originalCol.cloneNode(true) as HTMLElement;
+              clone.style.width = '100%';
+              clone.style.height = 'auto';
+              clone.style.overflow = 'visible';
+              singleContainer.appendChild(clone);
+              document.body.appendChild(singleContainer);
+
+              const canvas = await html2canvas(singleContainer, { backgroundColor: '#0b1021', scale: 2, useCORS: true });
+              const imgData = canvas.toDataURL('image/png');
+              const imgProps = pdf.getImageProperties(imgData);
+              const margin = 10;
+              const printWidth = pdfWidth - (margin * 2);
+              const printHeight = (imgProps.height * printWidth) / imgProps.width;
+              
+              if (i > 0) pdf.addPage();
+              
+              // If it's too tall for one A4, just scale it to fit or let it overflow (usually we fit to width)
+              pdf.addImage(imgData, 'PNG', margin, margin, printWidth, printHeight);
+              
+              document.body.removeChild(singleContainer);
+            }
+          }
+          pdf.save(`trip_puppy_itinerary.pdf`);
+        }
+      } catch (err) {
+        console.error("Generate error", err);
+        alert("產生檔案時發生錯誤");
+      } finally {
+        document.body.removeChild(container);
+      }
     }
   };
 
@@ -526,6 +738,11 @@ export default function DashboardPage() {
           <span>Puppy</span>
         </div>
         <div className={styles.headerActions}>
+          {/* Download Buttons */}
+          <button onClick={() => setIsDownloadModalOpen(true)} className={styles.themeToggleBtn} title="下載行程">
+            📥 匯出行程
+          </button>
+
           {/* Light/Dark Toggle */}
           <button onClick={toggleThemeMode} className={styles.themeToggleBtn}>
             {themeMode === 'dark' ? '☀️ 淺色' : '🌙 深色'}
@@ -651,6 +868,7 @@ export default function DashboardPage() {
                 currentTime={currentTime}
                 avatarUrl={avatar}
                 onUpdateActivityTime={handleUpdateActivityTime}
+                onQuickAddNote={handleQuickAddNote}
                 showCost={showCost}
                 currentUser={currentUser}
               />
@@ -686,42 +904,14 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Sidebar Details / Maps */}
+        {/* Modal Details / Maps */}
         {selectedActivity && (
-          isMobile ? (
-            /* Mobile: Fixed modal overlay at top of screen */
-            <div
-              className={styles.mobileDetailOverlay}
-              onClick={() => setSelectedActivity(null)}
-            >
-              <div
-                className={`${styles.mobileDetailSheet} glass`}
-                onClick={(e) => e.stopPropagation()}
-              >
-                <button
-                  className={styles.mobileDetailClose}
-                  onClick={() => setSelectedActivity(null)}
-                  title="關閉"
-                >
-                  ✕
-                </button>
-                <MapSidebar
-                  activity={selectedActivity}
-                  onClose={() => setSelectedActivity(null)}
-                  onEdit={handleEditActivityClick}
-                  onDelete={handleDeleteActivity}
-                />
-              </div>
-            </div>
-          ) : (
-            /* Desktop: Inline sidebar panel */
-            <MapSidebar
-              activity={selectedActivity}
-              onClose={() => setSelectedActivity(null)}
-              onEdit={handleEditActivityClick}
-              onDelete={handleDeleteActivity}
-            />
-          )
+          <MapSidebar
+            activity={selectedActivity}
+            onClose={() => setSelectedActivity(null)}
+            onEdit={handleEditActivityClick}
+            onDelete={handleDeleteActivity}
+          />
         )}
       </main>
 
@@ -795,6 +985,14 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      {/* Download Modal */}
+      <DownloadModal 
+        isOpen={isDownloadModalOpen} 
+        onClose={() => setIsDownloadModalOpen(false)} 
+        days={days} 
+        onDownload={handleDownloadAction} 
+      />
 
       {/* Add / Edit Activity Form Modal */}
       <EditActivityModal

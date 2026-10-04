@@ -31,6 +31,7 @@ model ItineraryDay {
   trip       Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
   dayNumber  Int
   date       DateTime
+  title      String?
   activities Activity[]
 
   @@unique([tripId, dayNumber])

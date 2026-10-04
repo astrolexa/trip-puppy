@@ -58,28 +58,7 @@ export default function MapSidebar({
   onDelete,
 }: MapSidebarProps) {
   if (!activity) {
-    return (
-      <div className={`${styles.sidebar} ${styles.sidebarEmpty} glass`}>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="48"
-          height="48"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-          <circle cx="12" cy="10" r="3" />
-        </svg>
-        <h3>行程詳細資訊</h3>
-        <p style={{ marginTop: '10px', fontSize: '0.85rem' }}>
-          點擊時間軸上的任何活動卡片，即可在此查看詳細筆記、電子憑證網址，並檢視即時 Google 地圖！
-        </p>
-      </div>
-    );
+    return null;
   }
 
   const { id, time, title, description, locationName, bookingUrl, bookingTag } = activity;
@@ -112,17 +91,26 @@ export default function MapSidebar({
   };
 
   return (
-    <div className={`${styles.sidebar} glass`}>
-      <div className={styles.sidebarHeader}>
-        <span className={styles.sidebarTitle}>活動詳情</span>
-        <button onClick={onClose} className={styles.closeSidebarBtn} title="關閉側邊欄">
-          ✕
-        </button>
-      </div>
+    <div className={styles.modalOverlay} onClick={onClose} style={{ zIndex: 1050 }}>
+      <div 
+        className={styles.modalCard} 
+        onClick={(e) => e.stopPropagation()}
+        style={{ 
+          background: 'linear-gradient(to bottom, #111827, #1f2937)',
+          border: '1px solid rgba(0, 245, 212, 0.4)',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 245, 212, 0.15)'
+        }}
+      >
+        <div className={styles.sidebarHeader} style={{ padding: '0 0 20px 0', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '20px' }}>
+          <span className={styles.sidebarTitle}>活動詳情</span>
+          <button onClick={onClose} className={styles.closeSidebarBtn} title="關閉詳情">
+            ✕
+          </button>
+        </div>
 
-      <div className={styles.sidebarContent}>
-        <div className={styles.sidebarDetails}>
-          {/* Header Title & Tag */}
+        <div className={styles.sidebarContent} style={{ overflowY: 'visible' }}>
+          <div className={styles.sidebarDetails} style={{ padding: 0, gap: '16px' }}>
+            {/* Header Title & Tag */}
           <div>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
               {time && <span className={styles.cardTime}>{time}</span>}
@@ -214,6 +202,7 @@ export default function MapSidebar({
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }

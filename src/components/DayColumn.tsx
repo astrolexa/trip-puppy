@@ -10,11 +10,12 @@ interface DayColumnProps {
     id: string;
     dayNumber: number;
     date: string | Date;
+    title?: string;
     activities: any[];
   };
   selectedActivityId: string | null;
   onSelectActivity: (activity: any) => void;
-  onAddActivityClick: (dayId: string) => void;
+  onAddActivityClick: (dayId: string, initialTime?: string) => void;
   isToday: boolean;
   currentTime: string;
   avatarUrl: string;
@@ -35,11 +36,18 @@ export default function DayColumn({
   showCost = false,
   currentUser = null,
 }: DayColumnProps) {
-  const { id, dayNumber, date, activities } = day;
+  const { id, dayNumber, date, title, activities } = day;
 
   const [draggingId, setDraggingId] = React.useState<string | null>(null);
   const [draggedTop, setDraggedTop] = React.useState<number>(0);
   const [draggedTimeLabel, setDraggedTimeLabel] = React.useState<string>('');
+
+  const [isExpanded, setIsExpanded] = React.useState(false);
+  const [isEditingTitle, setIsEditingTitle] = React.useState(false);
+  const [editTitleValue, setEditTitleValue] = React.useState(title || '');
+
+  const [inlineNoteTime, setInlineNoteTime] = React.useState<string | null>(null);
+  const [inlineNoteValue, setInlineNoteValue] = React.useState<string>('');
 
   const isDraggingRef = React.useRef(false);
   const startYRef = React.useRef(0);
@@ -384,23 +392,72 @@ export default function DayColumn({
   const dailyCosts = calculateDailyCosts();
   const hasDailyCosts = dailyCosts.eur > 0 || dailyCosts.twd > 0 || dailyCosts.usd > 0;
 
+  const handleSaveTitle = async () => {
+    try {
+      const res = await fetch(`/api/itinerary/day/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: editTitleValue })
+      });
+      if (res.ok) {
+        setIsEditingTitle(false);
+        // We rely on local state or parent refresh, for now just local update is fine since day object isn't completely mutable here, but let's assume parent will refresh eventually.
+        day.title = editTitleValue;
+      }
+    } catch (err) {
+      console.error(err);
+      alert('更新標題失敗');
+    }
+  };
+
   return (
-    <div id={`day-column-${dayNumber}`} className={`${styles.dayColumn} glass ${isToday ? styles.dayColumnToday : ''}`}>
+    <div id={`day-column-${dayNumber}`} className={`${styles.dayColumn} glass ${isToday ? styles.dayColumnToday : ''} ${isExpanded ? styles.dayColumnExpanded : ''}`}>
       <div className={styles.dayHeader}>
-        <div>
+        <div style={{ flex: 1 }}>
           <div className={styles.dayTitle}>
             Day {dayNumber}
             {isToday && <span className={styles.todayIndicator}>TODAY</span>}
           </div>
           <div className={styles.dayDate}>{formatDate(date)}</div>
+          
+          <div className={styles.dayTitleEditContainer}>
+            {isEditingTitle ? (
+              <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
+                <input 
+                  type="text" 
+                  value={editTitleValue} 
+                  onChange={(e) => setEditTitleValue(e.target.value)} 
+                  className={styles.titleInput}
+                  placeholder="輸入行程標題..."
+                  autoFocus
+                />
+                <button onClick={handleSaveTitle} className={styles.titleSaveBtn}>✓</button>
+                <button onClick={() => setIsEditingTitle(false)} className={styles.titleCancelBtn}>✕</button>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
+                <span className={styles.dayCustomTitle}>{day.title || '點擊新增標題...'}</span>
+                <button onClick={() => setIsEditingTitle(true)} className={styles.titleEditBtn} title="編輯標題">✏️</button>
+              </div>
+            )}
+          </div>
         </div>
-        <button
-          onClick={() => onAddActivityClick(id)}
-          className={styles.addActivityBtn}
-          title="新增此日行程"
-        >
-          +
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className={styles.expandActivityBtn}
+            title={isExpanded ? "縮小" : "展開至全螢幕"}
+          >
+            {isExpanded ? '🗗' : '⤢'}
+          </button>
+          <button
+            onClick={() => onAddActivityClick(id)}
+            className={styles.addActivityBtn}
+            title="新增此日行程"
+          >
+            +
+          </button>
+        </div>
       </div>
 
       {currentUser?.username === 'vada' && hasDailyCosts && (
@@ -459,28 +516,158 @@ export default function DayColumn({
             )}
 
             {segments.map((seg, segIdx) => {
-              const segTotalHours = seg.endHour - seg.startHour;
-              const segStartMinutes = seg.startHour * 60;
-              const segHourMarkers: number[] = [];
+              const listItems: any[] = [];
+              
+              // 加入整點標記
               for (let h = seg.startHour; h <= seg.endHour; h++) {
-                segHourMarkers.push(h);
+                listItems.push({ type: 'hour', hour: h, timeInMinutes: h * 60, end: h * 60, id: `hour-${h}` });
               }
               
-              const totalCols = seg.columns.length || 1;
-              const itemsWithPosition = seg.activities.map((item) => {
-                const colIndex = seg.columns.findIndex((col) => col.some((x) => x.act.id === item.act.id));
-                const widthPercent = 100 / totalCols;
-                const leftPercent = colIndex * widthPercent;
-                return {
-                  ...item,
-                  widthPercent,
-                  leftPercent,
-                };
+              // 加入活動卡片
+              seg.activities.forEach((item) => {
+                listItems.push({ type: 'card', act: item.act, range: item.range, timeInMinutes: item.range.start, end: item.range.end, id: `card-${item.act.id}` });
               });
+
+              // 加入目前時間指示器
+              if (isToday && seg.isPikachuInSegment) {
+                listItems.push({ type: 'avatar', timeInMinutes: currentMinutes, end: currentMinutes, id: 'avatar-current' });
+              }
+
+              // 依時間排序
+              listItems.sort((a, b) => {
+                if (a.timeInMinutes === b.timeInMinutes) {
+                  // 如果時間相同，hour / avatar 優先於 card
+                  const weight = { hour: 0, avatar: 1, card: 2 };
+                  const weightDiff = weight[a.type as keyof typeof weight] - weight[b.type as keyof typeof weight];
+                  if (weightDiff !== 0) return weightDiff;
+                  
+                  // 如果都是 card，時間越長的排越前面，才能成為父容器
+                  const aEnd = a.end || a.timeInMinutes;
+                  const bEnd = b.end || b.timeInMinutes;
+                  return bEnd - aEnd;
+                }
+                return a.timeInMinutes - b.timeInMinutes;
+              });
+
+              // Build tree structure
+              const root = { id: 'root', type: 'root', children: [] as any[], end: Infinity };
+              const stack = [root];
+
+              listItems.forEach(item => {
+                item.children = [];
+                // Pop items from stack if they have ended
+                while (stack.length > 1 && item.timeInMinutes >= stack[stack.length - 1].end) {
+                  stack.pop();
+                }
+                // Add to current parent
+                stack[stack.length - 1].children.push(item);
+                // Push to stack if it's a card with a duration (so it can contain others)
+                if (item.type === 'card' && item.end > item.timeInMinutes) {
+                  stack.push(item);
+                }
+              });
+
+              const renderTree = (items: any[], depth = 0): React.ReactNode => {
+                return items.map((item) => {
+                  if (item.type === 'hour') {
+                    const timeStr = `${String(item.hour).padStart(2, '0')}:00`;
+                    const isAdding = inlineNoteTime === timeStr;
+
+                    return (
+                      <div 
+                        key={item.id} 
+                        style={{ display: 'flex', alignItems: 'center', gap: '12px', zIndex: 1, marginTop: '8px', marginBottom: '8px', position: 'relative' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <span style={{ fontSize: '0.8rem', color: depth > 0 ? '#4a5568' : '#718096', width: depth > 0 ? 'auto' : '40px', textAlign: 'right', fontWeight: 600 }}>
+                          {timeStr}
+                        </span>
+                        
+                        <div style={{ height: '1px', flex: 1, background: depth > 0 ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.1)', position: 'relative' }}>
+                          {!isAdding && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setInlineNoteTime(timeStr);
+                              }}
+                              style={{ position: 'absolute', right: '0', top: '-12px', background: 'transparent', border: 'none', color: '#718096', cursor: 'pointer', fontSize: '1.2rem', padding: '0 8px' }}
+                              title={`在此時間 (${timeStr}) 快速新增備註`}
+                            >
+                              +
+                            </button>
+                          )}
+                        </div>
+
+                        {isAdding && (
+                          <div style={{ position: 'absolute', left: depth > 0 ? '50px' : '90px', right: '0', zIndex: 10, display: 'flex', gap: '8px' }}>
+                            <input
+                              type="text"
+                              autoFocus
+                              placeholder="輸入備註事項後按 Enter..."
+                              value={inlineNoteValue}
+                              onChange={(e) => setInlineNoteValue(e.target.value)}
+                              onClick={(e) => e.stopPropagation()}
+                              onKeyDown={(e) => {
+                                e.stopPropagation();
+                                if (e.key === 'Enter') {
+                                  if (inlineNoteValue.trim()) {
+                                    onQuickAddNote(id, timeStr, inlineNoteValue.trim());
+                                  }
+                                  setInlineNoteTime(null);
+                                  setInlineNoteValue('');
+                                } else if (e.key === 'Escape') {
+                                  setInlineNoteTime(null);
+                                  setInlineNoteValue('');
+                                }
+                              }}
+                              onBlur={() => {
+                                setInlineNoteTime(null);
+                                setInlineNoteValue('');
+                              }}
+                              style={{ flex: 1, padding: '6px 12px', borderRadius: '12px', border: '1px solid hsl(var(--aurora))', background: 'rgba(11, 20, 43, 0.95)', color: '#fff', fontSize: '0.9rem', outline: 'none' }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  } else if (item.type === 'avatar') {
+                    return (
+                      <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', zIndex: 2, margin: '4px 0' }}>
+                        {depth === 0 && <div style={{ width: '40px' }} />}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(0, 245, 212, 0.1)', padding: '4px 12px', borderRadius: '20px', border: '1px solid rgba(0, 245, 212, 0.3)' }}>
+                          <img src={avatarUrl} style={{ width: '24px', height: '24px' }} alt="Pikachu" />
+                          <span style={{ fontSize: '0.8rem', color: '#00f5d4', fontWeight: 600 }}>現在 {currentTime}</span>
+                        </div>
+                      </div>
+                    );
+                  } else {
+                    const { act } = item;
+                    return (
+                      <div key={item.id} style={{ display: 'flex', paddingLeft: depth === 0 ? '64px' : '0', zIndex: 1, position: 'relative', margin: '4px 0' }}>
+                        {/* 卡片左側的小圓點 (僅在最外層顯示) */}
+                        {depth === 0 && (
+                          <div style={{ position: 'absolute', left: '43px', top: '24px', width: '8px', height: '8px', borderRadius: '50%', background: 'hsl(var(--aurora))', boxShadow: '0 0 8px hsl(var(--aurora))' }} />
+                        )}
+                        <div style={{ flex: 1 }}>
+                          <ActivityCard
+                            activity={act}
+                            isActive={selectedActivityId === act.id}
+                            onClick={(e) => handleCardClick(e as any, act)}
+                            isCompact={depth > 0}
+                            showCost={showCost}
+                          >
+                            {item.children.length > 0 && renderTree(item.children, depth + 1)}
+                          </ActivityCard>
+                        </div>
+                      </div>
+                    );
+                  }
+                });
+              };
 
               return (
                 <React.Fragment key={seg.id}>
-                  {/* Render Gap Break before Segment (except the first one) */}
+                  {/* 分段間隔 */}
                   {segIdx > 0 && (
                     <div className={styles.timelineGapBreak}>
                       <span className={`${styles.gapTimeLabel} ${styles.gapTimeLabelTop}`}>
@@ -493,92 +680,12 @@ export default function DayColumn({
                     </div>
                   )}
 
-                  <div 
-                    className={styles.timelineGrid} 
-                    style={{ height: `${segTotalHours * hourHeight}px` }}
-                  >
-                    {/* Hour Grid Lines */}
-                    {segHourMarkers.map((hour) => {
-                      const topPos = (hour - seg.startHour) * hourHeight;
-                      const isLastHourOfSeg = hour === seg.endHour;
-                      const isFirstHourOfSeg = hour === seg.startHour;
-                      const hasNextSegment = segIdx < segments.length - 1;
-                      const hasPrevSegment = segIdx > 0;
-                      
-                      const showLabel = !(
-                        (isLastHourOfSeg && hasNextSegment) ||
-                        (isFirstHourOfSeg && hasPrevSegment)
-                      );
+                  {/* 樹狀結構彈性垂直列表佈局 */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingBottom: '16px', position: 'relative' }}>
+                    {/* 左側連續虛線 */}
+                    <div style={{ position: 'absolute', left: '46px', top: '16px', bottom: '16px', width: '1px', borderLeft: '2px dashed rgba(255, 255, 255, 0.1)', zIndex: 0 }} />
 
-                      return (
-                        <div 
-                          key={hour} 
-                          className={styles.hourRow} 
-                          style={{ top: `${topPos}px` }}
-                        >
-                          {showLabel && (
-                            <span className={styles.hourLabel}>
-                              {String(hour).padStart(2, '0')}:00
-                            </span>
-                          )}
-                          <div className={styles.hourLine} />
-                        </div>
-                      );
-                    })}
-
-                    {/* Absolute positioned cards & avatar */}
-                    <div className={styles.timelineCardsContainer}>
-                      {itemsWithPosition.map(({ act, range, widthPercent, leftPercent }) => {
-                        const topPos = ((range.start - segStartMinutes) / 60) * hourHeight;
-                        const cardHeight = Math.max(52, (range.duration / 60) * hourHeight);
-                        const isCompact = cardHeight < 90;
-                        const isCurrentDragging = draggingId === act.id;
-                        
-                        return (
-                          <div
-                            key={act.id}
-                            className={`${styles.absoluteCardWrapper} ${isCurrentDragging ? styles.absoluteCardWrapperDragging : ''}`}
-                            style={{
-                              top: `${isCurrentDragging ? draggedTop : topPos}px`,
-                              height: `${cardHeight}px`,
-                              left: `${leftPercent}%`,
-                              width: `calc(${widthPercent}% - 6px)`,
-                            }}
-                            onMouseDown={(e) => handleDragStart(e, act, topPos, range.duration, act.time, segStartMinutes, segTotalHours)}
-                            onTouchStart={(e) => handleDragStart(e, act, topPos, range.duration, act.time, segStartMinutes, segTotalHours)}
-                            onClick={(e) => handleCardClick(e, act)}
-                          >
-                            <ActivityCard
-                              activity={
-                                isCurrentDragging
-                                  ? { ...act, time: draggedTimeLabel }
-                                  : act
-                              }
-                              isActive={selectedActivityId === act.id}
-                              onClick={() => {}}
-                              isCompact={isCompact}
-                              showCost={showCost}
-                            />
-                          </div>
-                        );
-                      })}
-
-                      {/* Live Pikachu avatar inside segment grid if active */}
-                      {isToday && seg.isPikachuInSegment && (
-                        <div 
-                          className={styles.liveAvatarAbsolute}
-                          style={{
-                            top: `${((currentMinutes - segStartMinutes) / 60) * hourHeight}px`,
-                          }}
-                        >
-                          <div className={styles.liveAvatarLine} />
-                          <img src={avatarUrl} className={styles.pikachuAvatarAbsolute} alt="Pikachu" />
-                          <div className={styles.liveAvatarTimeLabelAbsolute}>
-                            現在 {currentTime}
-                          </div>
-                        </div>
-                      )}
-                    </div>
+                    {renderTree(root.children)}
                   </div>
                 </React.Fragment>
               );

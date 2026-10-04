@@ -8,6 +8,7 @@
     radial-gradient(at 90% 10%, rgba(76, 201, 240, 0.03) 0px, transparent 50%);
 }
 
+
 /* Header */
 .header {
   display: flex;
@@ -192,9 +193,6 @@
   flex: 1;
   padding: 24px 32px;
   gap: 24px;
-  overflow: hidden;
-  height: calc(100vh - 400px);
-  min-height: 500px;
 }
 
 /* Timeline */
@@ -204,7 +202,6 @@
   gap: 20px;
   overflow-x: auto;
   padding-bottom: 16px;
-  height: 100%;
 }
 
 .dayColumn {
@@ -213,9 +210,38 @@
   border-radius: 20px;
   display: flex;
   flex-direction: column;
-  max-height: 100%;
   padding: 16px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  transition: all 0.3s ease;
+  overflow-x: hidden;
+}
+
+.dayColumn::-webkit-scrollbar {
+  width: 6px;
+}
+.dayColumn::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+}
+:global(.light-theme) .dayColumn::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.dayColumnExpanded {
+  position: fixed;
+  top: 100px;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  width: calc(100vw - 40px) !important;
+  max-width: none !important;
+  height: calc(100vh - 120px) !important;
+  max-height: none !important;
+  z-index: 1000;
+  background: rgba(11, 19, 43, 0.95) !important;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 245, 212, 0.3);
+  box-shadow: 0 10px 50px rgba(0, 0, 0, 0.8);
 }
 
 .dayHeader {
@@ -237,6 +263,66 @@
   font-size: 0.8rem;
   color: #a0aec0;
   margin-top: 2px;
+}
+
+.dayTitleEditContainer {
+  margin-top: 4px;
+}
+
+.dayCustomTitle {
+  font-size: 0.95rem;
+  color: #00f5d4;
+  font-weight: 500;
+}
+
+.titleEditBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  opacity: 0.6;
+  font-size: 0.9rem;
+}
+
+.titleEditBtn:hover {
+  opacity: 1;
+}
+
+.titleInput {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 0.9rem;
+  width: 150px;
+}
+
+.titleSaveBtn, .titleCancelBtn {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0 6px;
+}
+
+.expandActivityBtn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.3s ease;
+}
+
+.expandActivityBtn:hover {
+  background: rgba(255, 255, 255, 0.15);
 }
 
 .addActivityBtn {
@@ -264,7 +350,6 @@
 
 .activityList {
   flex: 1;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -526,6 +611,8 @@
   border-radius: 24px;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
   padding: 30px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modalHeader {
@@ -1584,7 +1671,28 @@
   right: 0;
   top: 0;
   bottom: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
+
+/* Horizontal scrollbar for timeline cards */
+.timelineCardsContainer::-webkit-scrollbar {
+  height: 10px;
+}
+.timelineCardsContainer::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 6px;
+}
+.timelineCardsContainer::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+:global(.light-theme) .timelineCardsContainer::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.3);
+}
+:global(.light-theme) .timelineCardsContainer::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.5);
+}
+
 
 .absoluteCardWrapper {
   position: absolute;

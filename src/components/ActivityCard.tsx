@@ -18,7 +18,7 @@ interface ActivityCardProps {
     currency?: string;
   };
   isActive: boolean;
-  onClick: () => void;
+  onClick: (e?: React.MouseEvent) => void;
   isCompact?: boolean;
   showCost?: boolean;
 }
@@ -73,7 +73,8 @@ export default function ActivityCard({
   onClick,
   isCompact = false,
   showCost = false,
-}: ActivityCardProps) {
+  children,
+}: ActivityCardProps & { children?: React.ReactNode }) {
   const { time, title, locationName, bookingTag, bookingUrl, description, cost, currency } = activity;
   const category = detectCategory(activity);
   
@@ -123,15 +124,44 @@ export default function ActivityCard({
         return '🏨';
       case 'tour':
         return '🎟️';
+      case 'memo':
+        return '📝';
       default:
         return '📍';
     }
   };
 
+  if (category === 'memo') {
+    return (
+      <div
+        className={`${styles.activityCard} ${isActive ? styles.activityCardActive : ''}`}
+        onClick={(e) => { e.stopPropagation(); onClick(e); }}
+        style={{ padding: '10px 14px', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px', marginTop: '4px' }}
+      >
+        <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
+          <span style={{ fontSize: '1rem' }}>📝</span>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '2px' }}>
+              <span style={{ fontSize: '0.75rem', color: '#a0aec0' }}>{displayTime}</span>
+            </div>
+            <div style={{ fontSize: '0.95rem', color: '#e2e8f0', lineHeight: 1.4 }}>{title}</div>
+            {description && <div style={{ fontSize: '0.85rem', color: '#718096', marginTop: '4px' }}>{description}</div>}
+          </div>
+        </div>
+        
+        {children && (
+          <div className="activity-card-children" style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px dashed rgba(255,255,255,0.1)' }}>
+            {children}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className={`${styles.activityCard} ${isActive ? styles.activityCardActive : ''} ${getCategoryClass(category)} ${isCompact ? styles.activityCardCompact : ''}`}
-      onClick={onClick}
+      onClick={(e) => { e.stopPropagation(); onClick(e); }}
     >
       <div className={styles.cardHeader}>
         <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -178,6 +208,9 @@ export default function ActivityCard({
                 <span>{locationName}</span>
               </div>
             )}
+            <div className="pdf-export-details" style={{ display: 'none', fontSize: '0.85rem', color: '#cbd5e0', marginTop: '8px', whiteSpace: 'pre-wrap' }}>
+              {description}
+            </div>
           </div>
         </div>
       ) : (
@@ -202,6 +235,9 @@ export default function ActivityCard({
               <span>{locationName}</span>
             </div>
           )}
+          <div className="pdf-export-details" style={{ display: 'none', fontSize: '0.85rem', color: '#cbd5e0', marginTop: '8px', whiteSpace: 'pre-wrap' }}>
+            {description}
+          </div>
         </>
       )}
 
@@ -222,6 +258,12 @@ export default function ActivityCard({
             <path d="M10 14 21 3" />
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
           </svg>
+        </div>
+      )}
+
+      {children && (
+        <div className="activity-card-children" style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px dashed rgba(255,255,255,0.1)' }}>
+          {children}
         </div>
       )}
     </div>
