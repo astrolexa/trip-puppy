@@ -136,21 +136,21 @@ export default function ActivityCard({
       <div
         className={`${styles.activityCard} ${isActive ? styles.activityCardActive : ''}`}
         onClick={(e) => { e.stopPropagation(); onClick(e); }}
-        style={{ padding: '10px 14px', background: 'rgba(255, 255, 255, 0.03)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '12px', marginTop: '4px' }}
+        style={{ padding: '10px 14px', background: 'rgba(var(--fg-rgb), 0.03)', border: '1px solid rgba(var(--fg-rgb), 0.08)', borderRadius: 'var(--radius)', marginTop: '4px' }}
       >
         <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start' }}>
           <span style={{ fontSize: '1rem' }}>📝</span>
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '2px' }}>
-              <span style={{ fontSize: '0.75rem', color: '#a0aec0' }}>{displayTime}</span>
+              <span style={{ fontSize: '0.75rem', color: 'hsl(var(--muted))' }}>{displayTime}</span>
             </div>
-            <div style={{ fontSize: '0.95rem', color: '#e2e8f0', lineHeight: 1.4 }}>{title}</div>
-            {description && <div style={{ fontSize: '0.85rem', color: '#718096', marginTop: '4px' }}>{description}</div>}
+            <div style={{ fontSize: '0.95rem', color: 'hsl(var(--foreground))', lineHeight: 1.4 }}>{title}</div>
+            {description && <div style={{ fontSize: '0.85rem', color: 'hsl(var(--muted))', marginTop: '4px' }}>{description}</div>}
           </div>
         </div>
         
         {children && (
-          <div className="activity-card-children" style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px dashed rgba(255,255,255,0.1)' }}>
+          <div className="activity-card-children" style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px dashed rgba(var(--fg-rgb), 0.1)' }}>
             {children}
           </div>
         )}
@@ -208,7 +208,7 @@ export default function ActivityCard({
                 <span>{locationName}</span>
               </div>
             )}
-            <div className="pdf-export-details" style={{ display: 'none', fontSize: '0.85rem', color: '#cbd5e0', marginTop: '8px', whiteSpace: 'pre-wrap' }}>
+            <div className="pdf-export-details" style={{ display: 'none', fontSize: '0.85rem', color: 'hsl(var(--muted))', marginTop: '8px', whiteSpace: 'pre-wrap' }}>
               {description}
             </div>
           </div>
@@ -235,7 +235,7 @@ export default function ActivityCard({
               <span>{locationName}</span>
             </div>
           )}
-          <div className="pdf-export-details" style={{ display: 'none', fontSize: '0.85rem', color: '#cbd5e0', marginTop: '8px', whiteSpace: 'pre-wrap' }}>
+          <div className="pdf-export-details" style={{ display: 'none', fontSize: '0.85rem', color: 'hsl(var(--muted))', marginTop: '8px', whiteSpace: 'pre-wrap' }}>
             {description}
           </div>
         </>
@@ -262,7 +262,7 @@ export default function ActivityCard({
       )}
 
       {children && (
-        <div className="activity-card-children" style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px dashed rgba(255,255,255,0.1)' }}>
+        <div className="activity-card-children" style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px dashed rgba(var(--fg-rgb), 0.1)' }}>
           {children}
         </div>
       )}

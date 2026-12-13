@@ -168,7 +168,7 @@ export default function EditActivityModal({
   return (
     <div className={styles.modalOverlay} onClick={onClose}>
       <div
-        className={`${styles.modalCard} glass`}
+        className={styles.modalCard}
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className={styles.modalHeader}>

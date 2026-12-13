@@ -13,6 +13,11 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import * as XLSX from 'xlsx';
 
+/** Sync the <html> class list with the chosen light/dark mode and accent color. */
+function applyThemeClass(mode: string, color: string) {
+  document.documentElement.className = `${mode === 'dark' ? 'dark-theme' : ''} theme-${color}`.trim();
+}
+
 export default function DashboardPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [trip, setTrip] = useState<any>(null);
@@ -26,7 +31,7 @@ export default function DashboardPage() {
   const [modalActivity, setModalActivity] = useState<any | null>(null);
 
   // New states for enhancements
-  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('dark');
+  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('light');
   const [themeColor, setThemeColor] = useState<'aurora' | 'pikachu' | 'teal'>('aurora');
   const [avatar, setAvatar] = useState('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -90,7 +95,7 @@ export default function DashboardPage() {
 
   // Load configuration from local storage on mount
   useEffect(() => {
-    const storedMode = localStorage.getItem('trip-theme-mode') || 'dark';
+    const storedMode = localStorage.getItem('trip-theme-mode') || 'light';
     const storedColor = localStorage.getItem('trip-theme-color') || 'aurora';
     const storedAvatar = localStorage.getItem('trip-user-avatar') || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif';
 
@@ -98,7 +103,7 @@ export default function DashboardPage() {
     setThemeColor(storedColor as any);
     setAvatar(storedAvatar);
 
-    document.documentElement.className = `${storedMode === 'light' ? 'light-theme' : ''} theme-${storedColor}`;
+    applyThemeClass(storedMode, storedColor);
 
     // Setup window resize listener
     const handleResize = () => {
@@ -170,14 +175,14 @@ export default function DashboardPage() {
     const newMode = themeMode === 'dark' ? 'light' : 'dark';
     setThemeMode(newMode);
     localStorage.setItem('trip-theme-mode', newMode);
-    document.documentElement.className = `${newMode === 'light' ? 'light-theme' : ''} theme-${themeColor}`;
+    applyThemeClass(newMode, themeColor);
   };
 
   // Change primary color theme
   const changeThemeColor = async (color: 'aurora' | 'pikachu' | 'teal') => {
     setThemeColor(color);
     localStorage.setItem('trip-theme-color', color);
-    document.documentElement.className = `${themeMode === 'light' ? 'light-theme' : ''} theme-${color}`;
+    applyThemeClass(themeMode, color);
 
     try {
       await fetch('/api/user', {
@@ -249,8 +254,7 @@ export default function DashboardPage() {
       if (user.themeColor) {
         setThemeColor(user.themeColor);
         localStorage.setItem('trip-theme-color', user.themeColor);
-        const mode = localStorage.getItem('trip-theme-mode') || 'dark';
-        document.documentElement.className = `${mode === 'light' ? 'light-theme' : ''} theme-${user.themeColor}`;
+        applyThemeClass(localStorage.getItem('trip-theme-mode') || 'light', user.themeColor);
       }
 
       const itineraryRes = await fetch('/api/itinerary');
@@ -460,13 +464,14 @@ export default function DashboardPage() {
     }
 
     if (type === 'image' || type === 'pdf') {
+      const exportBg = getComputedStyle(document.body).backgroundColor;
       // Create a temporary hidden container to render cards at full width to capture without overlap
       const container = document.createElement('div');
       container.style.position = 'absolute';
       container.style.top = '-9999px';
       container.style.left = '-9999px';
       container.style.width = '1200px'; // Give it a fixed wide width for clear rendering
-      container.style.backgroundColor = '#0b1021';
+      container.style.backgroundColor = exportBg;
       container.style.display = 'flex';
       container.style.flexDirection = 'column';
       container.style.gap = '20px';
@@ -512,10 +517,6 @@ export default function DashboardPage() {
             const details = el.querySelector('.pdf-export-details') as HTMLElement;
             if (details) {
               details.style.display = 'block';
-              // Adapt light theme text color for export
-              if (document.body.classList.contains('light-theme')) {
-                details.style.color = '#4a5568';
-              }
             }
           });
 
@@ -539,7 +540,7 @@ export default function DashboardPage() {
       try {
         if (type === 'image') {
           const canvas = await html2canvas(container, {
-            backgroundColor: '#0b1021',
+            backgroundColor: exportBg,
             scale: 2, // Higher quality
             useCORS: true
           });
@@ -563,7 +564,7 @@ export default function DashboardPage() {
               singleContainer.style.left = '-9999px';
               singleContainer.style.width = '800px';
               singleContainer.style.padding = '20px';
-              singleContainer.style.backgroundColor = '#0b1021';
+              singleContainer.style.backgroundColor = exportBg;
               
               const clone = originalCol.cloneNode(true) as HTMLElement;
               clone.style.width = '100%';
@@ -572,7 +573,7 @@ export default function DashboardPage() {
               singleContainer.appendChild(clone);
               document.body.appendChild(singleContainer);
 
-              const canvas = await html2canvas(singleContainer, { backgroundColor: '#0b1021', scale: 2, useCORS: true });
+              const canvas = await html2canvas(singleContainer, { backgroundColor: exportBg, scale: 2, useCORS: true });
               const imgData = canvas.toDataURL('image/png');
               const imgProps = pdf.getImageProperties(imgData);
               const margin = 10;
@@ -690,30 +691,25 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className={`${styles.dashboardContainer} aurora-bg`} style={{
+      <div className={styles.dashboardContainer} style={{
         justifyContent: 'center',
         alignItems: 'center',
         height: '100vh',
-        color: '#fff',
+        color: 'hsl(var(--foreground))',
       }}>
-        <div className={styles.starryOverlay} />
         <div style={{ textAlign: 'center', zIndex: 10 }}>
           <div style={{
-            width: '60px',
-            height: '60px',
-            border: '4px solid rgba(0, 245, 212, 0.1)',
-            borderTopColor: 'hsl(var(--aurora))',
+            width: '32px',
+            height: '32px',
+            border: '3px solid rgba(var(--accent-rgb), 0.1)',
+            borderTopColor: 'hsl(var(--accent))',
             borderRadius: '50%',
             animation: 'spin 1.2s linear infinite',
-            margin: '0 auto 20px auto',
-            boxShadow: '0 0 15px rgba(0, 245, 212, 0.2)'
+            margin: '0 auto 20px auto'
           }} />
-          <h2 style={{ fontSize: '1.5rem', fontWeight: '700', letterSpacing: '0.05em' }}>
-            正在載入北極之旅...
+          <h2 style={{ fontSize: '1rem', fontWeight: 500 }}>
+            載入行程中…
           </h2>
-          <p style={{ color: '#718096', fontSize: '0.9rem', marginTop: '8px' }}>
-            載入行程資訊與建立安全連線中
-          </p>
         </div>
         <style jsx global>{`
           @keyframes spin {
@@ -731,7 +727,7 @@ export default function DashboardPage() {
   return (
     <div className={styles.dashboardContainer}>
       {/* Navbar Header */}
-      <header className={`${styles.header} glass`}>
+      <header className={styles.header}>
         <div className={styles.logo}>
           <span>Trip</span>
           <img src="/logo-puppy.png" className={styles.logoIcon} alt="Logo Puppy" />
@@ -740,17 +736,17 @@ export default function DashboardPage() {
         <div className={styles.headerActions}>
           {/* Download Buttons */}
           <button onClick={() => setIsDownloadModalOpen(true)} className={styles.themeToggleBtn} title="下載行程">
-            📥 匯出行程
+            匯出
           </button>
 
           {/* Light/Dark Toggle */}
           <button onClick={toggleThemeMode} className={styles.themeToggleBtn}>
-            {themeMode === 'dark' ? '☀️ 淺色' : '🌙 深色'}
+            {themeMode === 'dark' ? '淺色' : '深色'}
           </button>
 
           {/* Show/Hide Cost Toggle */}
           <button onClick={toggleShowCost} className={styles.themeToggleBtn} title={showCost ? '隱藏金額' : '顯示金額'}>
-            {showCost ? '🙈 隱藏金額' : '💰 顯示金額'}
+            {showCost ? '隱藏金額' : '顯示金額'}
           </button>
 
           {/* User Profile Avatar Trigger */}
@@ -761,7 +757,7 @@ export default function DashboardPage() {
           <div className={styles.userInfo}>
             <span className={styles.userIndicator} />
             <span style={{ fontWeight: 600 }}>{currentUser?.username}</span>
-            <span style={{ color: '#718096' }}>編輯者</span>
+            <span style={{ color: 'hsl(var(--muted))' }}>編輯者</span>
           </div>
 
           <button onClick={handleLogout} className={styles.logoutBtn}>
@@ -789,25 +785,25 @@ export default function DashboardPage() {
             onClick={() => setActiveTab('timeline')}
             className={`${styles.tabBtn} ${activeTab === 'timeline' ? styles.tabBtnActive : ''}`}
           >
-            📅 時間軸檢視
+            時間軸檢視
           </button>
           <button
             onClick={() => setActiveTab('restaurants')}
             className={`${styles.tabBtn} ${activeTab === 'restaurants' ? styles.tabBtnActive : ''}`}
           >
-            🍽️ 餐廳列表
+            餐廳列表
           </button>
           <button
             onClick={() => setActiveTab('tours')}
             className={`${styles.tabBtn} ${activeTab === 'tours' ? styles.tabBtnActive : ''}`}
           >
-            🎟️ 包套行程
+            包套行程
           </button>
           <button
             onClick={() => setActiveTab('hotels')}
             className={`${styles.tabBtn} ${activeTab === 'hotels' ? styles.tabBtnActive : ''}`}
           >
-            🏨 飯店住宿
+            飯店住宿
           </button>
         </div>
 
@@ -816,18 +812,18 @@ export default function DashboardPage() {
             <button
               onClick={updateTime}
               style={{
-                background: 'rgba(255, 222, 0, 0.2)',
-                border: '1px solid rgba(255, 222, 0, 0.4)',
-                color: '#ffde00',
+                background: 'rgba(var(--warn-rgb), 0.2)',
+                border: '1px solid rgba(var(--warn-rgb), 0.4)',
+                color: 'hsl(var(--warn))',
                 padding: '4px 10px',
-                borderRadius: '12px',
+                borderRadius: 'var(--radius)',
                 fontSize: '0.75rem',
                 fontWeight: 700,
                 cursor: 'pointer',
                 marginRight: '8px'
               }}
             >
-              🔄 重整時間
+              重整時間
             </button>
             <span>模擬北極圈時間: {currentTime}</span>
           </div>
@@ -878,7 +874,7 @@ export default function DashboardPage() {
           /* Categorized Vertical List Views */
           <div className={styles.categoryListView}>
             {getCategorizedItems(activeTab === 'restaurants' ? 'restaurant' : activeTab === 'tours' ? 'tour' : 'hotel').length === 0 ? (
-              <div style={{ textAlign: 'center', color: '#718096', padding: '40px', fontStyle: 'italic' }}>
+              <div style={{ textAlign: 'center', color: 'hsl(var(--muted))', padding: '40px', fontStyle: 'italic' }}>
                 目前沒有符合此分類的行程卡片
               </div>
             ) : (
@@ -886,7 +882,7 @@ export default function DashboardPage() {
                 <div key={idx} className={styles.categoryRow}>
                   <div className={styles.categoryDateLabel}>
                     <div style={{ fontSize: '1rem', fontWeight: 800, color: 'white' }}>Day {item.dayNumber}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#a0aec0', marginTop: '4px' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'hsl(var(--muted))', marginTop: '4px' }}>
                       {new Date(item.date).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric', weekday: 'short' })}
                     </div>
                   </div>
@@ -918,7 +914,7 @@ export default function DashboardPage() {
       {/* Profile & Theme Settings Modal */}
       {isSettingsOpen && (
         <div className={styles.modalOverlay} onClick={() => setIsSettingsOpen(false)}>
-          <div className={`${styles.modalCard} glass`} onClick={(e) => e.stopPropagation()}>
+          <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
             <h3 className={styles.modalHeader}>個人偏好與主題設定</h3>
 
             <div className={styles.modalForm}>

@@ -61,10 +61,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className={`${styles.loginContainer} aurora-bg`}>
-      <div className={styles.starryOverlay} />
+    <div className={styles.loginContainer}>
 
-      <div className={`${styles.loginCard} glass`}>
+      <div className={styles.loginCard}>
         <h2 className={styles.logoTitle}>
           <span>Trip</span>
           <img src="/logo-puppy.png" className={styles.logoIcon} alt="Logo Puppy" />

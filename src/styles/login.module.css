@@ -8,48 +8,27 @@
   overflow: hidden;
 }
 
-.starryOverlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: 
-    radial-gradient(white, rgba(255,255,255,.2) 2px, transparent 40px),
-    radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 30px),
-    radial-gradient(white, rgba(255,255,255,.1) 2px, transparent 40px);
-  background-size: 550px 550px, 350px 350px, 250px 250px;
-  background-position: 0 0, 40px 60px, 130px 270px;
-  opacity: 0.25;
-  pointer-events: none;
-}
-
 .loginCard {
   width: 100%;
   max-width: 420px;
   padding: 40px;
-  border-radius: 24px;
+  border-radius: var(--radius);
   z-index: 10;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 245, 212, 0.05);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--border));
 }
 
 .loginCard:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 50px rgba(0, 245, 212, 0.1);
 }
 
 .logoTitle {
-  font-size: 2.2rem;
-  font-weight: 800;
+  font-size: 1.5rem;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   margin-bottom: 8px;
-  background: linear-gradient(135deg, #ffffff, hsl(var(--aurora)), hsl(var(--polar)));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
   letter-spacing: -0.02em;
 }
 
@@ -58,15 +37,13 @@
   height: 38px;
   object-fit: contain;
   flex-shrink: 0;
-  -webkit-text-fill-color: initial;
 }
 
 .logoSub {
   font-size: 0.9rem;
-  color: #a0aec0;
+  color: hsl(var(--muted));
   text-align: center;
   margin-bottom: 35px;
-  letter-spacing: 0.05em;
 }
 
 .formGroup {
@@ -79,9 +56,7 @@
   font-size: 0.85rem;
   font-weight: 600;
   margin-bottom: 8px;
-  color: #e2e8f0;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  color: hsl(var(--muted));
 }
 
 .inputWrapper {
@@ -91,10 +66,10 @@
 .inputField {
   width: 100%;
   padding: 14px 16px;
-  background: rgba(11, 20, 43, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  color: #fff;
+  background: rgba(var(--surface-rgb), 0.5);
+  border: 1px solid rgba(var(--fg-rgb), 0.1);
+  border-radius: var(--radius);
+  color: hsl(var(--foreground));
   font-size: 1rem;
   font-family: inherit;
   transition: all 0.3s ease;
@@ -102,30 +77,26 @@
 
 .inputField:focus {
   outline: none;
-  border-color: hsl(var(--aurora));
-  background: rgba(11, 20, 43, 0.8);
-  box-shadow: 0 0 15px rgba(0, 245, 212, 0.2);
+  border-color: hsl(var(--accent));
+  background: rgba(var(--surface-rgb), 0.8);
 }
 
 .submitButton {
   width: 100%;
   padding: 16px;
-  background: linear-gradient(135deg, hsl(var(--aurora)), hsl(var(--polar)));
+  background: hsl(var(--accent));
   border: none;
-  border-radius: 12px;
-  color: #0b132b;
+  border-radius: var(--radius);
+  color: hsl(var(--on-accent));
   font-size: 1rem;
   font-weight: 700;
   font-family: inherit;
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 4px 15px rgba(0, 245, 212, 0.2);
   margin-top: 10px;
 }
 
 .submitButton:hover {
-  transform: scale(1.02);
-  box-shadow: 0 6px 25px rgba(0, 245, 212, 0.4), 0 0 15px rgba(76, 201, 240, 0.4);
 }
 
 .submitButton:active {
@@ -133,11 +104,11 @@
 }
 
 .errorAlert {
-  background: rgba(247, 37, 133, 0.1);
-  border: 1px solid rgba(247, 37, 133, 0.3);
-  color: hsl(var(--sunset));
+  background: rgba(var(--danger-rgb), 0.1);
+  border: 1px solid rgba(var(--danger-rgb), 0.3);
+  color: hsl(var(--danger));
   padding: 12px 16px;
-  border-radius: 10px;
+  border-radius: var(--radius);
   font-size: 0.9rem;
   margin-bottom: 20px;
   display: flex;
@@ -149,13 +120,13 @@
   margin-top: 30px;
   text-align: center;
   font-size: 0.8rem;
-  color: #718096;
+  color: hsl(var(--muted));
   line-height: 1.5;
 }
 
 .usersHint code {
-  color: hsl(var(--polar));
-  background: rgba(255, 255, 255, 0.05);
+  color: hsl(var(--accent));
+  background: rgba(var(--fg-rgb), 0.05);
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }

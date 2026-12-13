@@ -45,21 +45,16 @@ export default function TripBanner({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // Default fallback cover images (Dark: Discovered Travel Aurora, Light: Pink Snow Forest)
-  const defaultDarkCover = 'https://discoveredtravel.com.tw/images/2400-IkMcU4Zvsa89uvMejLypiafGWs555U2WoEu2AYrS.webp';
-  const defaultLightCover = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcThTuym2MRCPHmQs7ANkEbcJni6Al41sWbf8201xutPJfURRnxosSTKT6g&s=10';
-  
-  const defaultCover = themeMode === 'light' ? defaultLightCover : defaultDarkCover;
-  
-  // Any of our predefined default covers are dynamically switched on theme change
-  const isDefaultImage = 
-    coverImage.includes('photo-1542601906990-b4d3fb778b09') || // Sprout
-    coverImage.includes('photo-1483168527879-c66136b56105') || // Old Dark Aurora
-    coverImage.includes('photo-1517462964-21fdcec3f25b') ||    // Old Light Pink Forest
-    coverImage.includes('2400-IkMcU4Zvsa89uvMejLypiafGWs555U2WoEu2AYrS') || // New Dark Aurora
-    coverImage.includes('ANd9GcThTuym2MRCPHmQs7ANkEbcJni6Al41sWbf8201xutPJfURRnxosSTKT6g'); // New Light Forest
-    
-  const bannerBg = (coverImage && !isDefaultImage) ? coverImage : defaultCover;
+  // Older versions stored stock photos as the default cover; treat those as "no cover".
+  const legacyDefaultCovers = [
+    'photo-1542601906990-b4d3fb778b09',
+    'photo-1483168527879-c66136b56105',
+    'photo-1517462964-21fdcec3f25b',
+    '2400-IkMcU4Zvsa89uvMejLypiafGWs555U2WoEu2AYrS',
+    'ANd9GcThTuym2MRCPHmQs7ANkEbcJni6Al41sWbf8201xutPJfURRnxosSTKT6g',
+  ];
+  const isDefaultImage = legacyDefaultCovers.some(id => coverImage.includes(id));
+  const bannerBg = coverImage && !isDefaultImage ? coverImage : '';
 
   // Format dates
   const formatDateRange = (start: string | Date, end: string | Date) => {
@@ -103,10 +98,10 @@ export default function TripBanner({
 
   return (
     <div
-      className={`${styles.tripBanner} ${isCollapsed ? styles.bannerCollapsed : ''}`}
-      style={{ backgroundImage: `url(${bannerBg})` }}
+      className={`${styles.tripBanner} ${bannerBg ? styles.bannerWithImage : ''} ${isCollapsed ? styles.bannerCollapsed : ''}`}
+      style={bannerBg ? { backgroundImage: `url(${bannerBg})` } : undefined}
     >
-      <div className={styles.bannerOverlay} />
+      {bannerBg && <div className={styles.bannerOverlay} />}
 
       {/* Collapse Toggle Button */}
       <button
@@ -114,7 +109,7 @@ export default function TripBanner({
         className={styles.collapseBannerBtn}
         title={isCollapsed ? '展開橫幅資訊' : '收合橫幅以騰出空間'}
       >
-        {isCollapsed ? '▼ 展開' : '▲ 收合'}
+        {isCollapsed ? '展開' : '收合'}
       </button>
 
       <div className={`${styles.bannerContent} ${isCollapsed ? styles.bannerContentCollapsed : ''}`}>
@@ -155,7 +150,7 @@ export default function TripBanner({
 
           {!isCollapsed && (
             <div className={styles.tripDates}>
-              🗓️ {formatDateRange(trip.startDate, trip.endDate)}
+              {formatDateRange(trip.startDate, trip.endDate)}
             </div>
           )}
 
@@ -179,7 +174,7 @@ export default function TripBanner({
             onClick={() => onSelectTag('已訂位')}
             title="僅顯示已訂位項目"
           >
-            <div className={styles.statVal} style={{ color: 'hsl(var(--aurora))' }}>
+            <div className={styles.statVal} style={{ color: 'hsl(var(--accent))' }}>
               {stats.reserved}
             </div>
             <div className={styles.statLabel}>已訂位</div>
@@ -189,7 +184,7 @@ export default function TripBanner({
             onClick={() => onSelectTag('已付款')}
             title="僅顯示已付款項目"
           >
-            <div className={styles.statVal} style={{ color: 'hsl(var(--polar))' }}>
+            <div className={styles.statVal} style={{ color: 'hsl(var(--accent))' }}>
               {stats.paid}
             </div>
             <div className={styles.statLabel}>已付款</div>
@@ -220,7 +215,7 @@ export default function TripBanner({
               style={{ cursor: 'default' }}
               title="總預算花費估算"
             >
-              <div className={styles.statVal} style={{ color: 'hsl(var(--aurora))', fontSize: '0.9rem' }}>
+              <div className={styles.statVal} style={{ color: 'hsl(var(--accent))', fontSize: '0.9rem' }}>
                 {[
                   totalCost.eur > 0 ? `€${totalCost.eur}` : '',
                   totalCost.usd > 0 ? `$${totalCost.usd}` : '',
@@ -237,7 +232,7 @@ export default function TripBanner({
       {isEditing && (
         <div className={styles.modalOverlay} onClick={() => setIsEditing(false)}>
           <div
-            className={`${styles.modalCard} glass`}
+            className={styles.modalCard}
             onClick={(e) => e.stopPropagation()}
           >
             <h3 className={styles.modalHeader}>編輯旅程基本資訊</h3>

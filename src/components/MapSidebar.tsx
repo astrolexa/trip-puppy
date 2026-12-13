@@ -26,9 +26,9 @@ const renderDescriptionWithImages = (text: string) => {
           <img 
             src={url} 
             alt={alt || "行程圖片"} 
-            style={{ width: '100%', borderRadius: '12px', maxHeight: '220px', objectFit: 'cover', display: 'block', border: '1px solid rgba(255,255,255,0.1)' }} 
+            style={{ width: '100%', borderRadius: 'var(--radius)', maxHeight: '220px', objectFit: 'cover', display: 'block', border: '1px solid rgba(var(--fg-rgb), 0.1)' }} 
           />
-          {alt && <div style={{ fontSize: '0.75rem', color: '#a0aec0', textAlign: 'center', marginTop: '4px' }}>{alt}</div>}
+          {alt && <div style={{ fontSize: '0.75rem', color: 'hsl(var(--muted))', textAlign: 'center', marginTop: '4px' }}>{alt}</div>}
         </div>
       );
     }
@@ -41,7 +41,7 @@ const renderDescriptionWithImages = (text: string) => {
           <img 
             src={part} 
             alt="行程圖片" 
-            style={{ width: '100%', borderRadius: '12px', maxHeight: '220px', objectFit: 'cover', display: 'block', border: '1px solid rgba(255,255,255,0.1)' }} 
+            style={{ width: '100%', borderRadius: 'var(--radius)', maxHeight: '220px', objectFit: 'cover', display: 'block', border: '1px solid rgba(var(--fg-rgb), 0.1)' }} 
           />
         </div>
       );
@@ -92,16 +92,8 @@ export default function MapSidebar({
 
   return (
     <div className={styles.modalOverlay} onClick={onClose} style={{ zIndex: 1050 }}>
-      <div 
-        className={styles.modalCard} 
-        onClick={(e) => e.stopPropagation()}
-        style={{ 
-          background: 'linear-gradient(to bottom, #111827, #1f2937)',
-          border: '1px solid rgba(0, 245, 212, 0.4)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 245, 212, 0.15)'
-        }}
-      >
-        <div className={styles.sidebarHeader} style={{ padding: '0 0 20px 0', borderBottom: '1px solid rgba(255,255,255,0.1)', marginBottom: '20px' }}>
+      <div className={styles.modalCard} onClick={(e) => e.stopPropagation()}>
+        <div className={styles.sidebarHeader} style={{ padding: '0 0 20px 0', borderBottom: '1px solid rgba(var(--fg-rgb), 0.1)', marginBottom: '20px' }}>
           <span className={styles.sidebarTitle}>活動詳情</span>
           <button onClick={onClose} className={styles.closeSidebarBtn} title="關閉詳情">
             ✕
@@ -120,7 +112,7 @@ export default function MapSidebar({
                 </span>
               )}
             </div>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: '800', color: '#fff', lineHeight: '1.3' }}>
+            <h2 style={{ fontSize: '1.4rem', fontWeight: 600, color: 'hsl(var(--foreground))', lineHeight: '1.3' }}>
               {title}
             </h2>
           </div>

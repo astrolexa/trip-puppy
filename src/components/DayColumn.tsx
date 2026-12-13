@@ -20,6 +20,7 @@ interface DayColumnProps {
   currentTime: string;
   avatarUrl: string;
   onUpdateActivityTime: (activityId: string, newTime: string) => Promise<void>;
+  onQuickAddNote: (dayId: string, time: string, note: string) => Promise<void>;
   showCost?: boolean;
   currentUser?: any;
 }
@@ -33,6 +34,7 @@ export default function DayColumn({
   currentTime,
   avatarUrl,
   onUpdateActivityTime,
+  onQuickAddNote,
   showCost = false,
   currentUser = null,
 }: DayColumnProps) {
@@ -411,7 +413,7 @@ export default function DayColumn({
   };
 
   return (
-    <div id={`day-column-${dayNumber}`} className={`${styles.dayColumn} glass ${isToday ? styles.dayColumnToday : ''} ${isExpanded ? styles.dayColumnExpanded : ''}`}>
+    <div id={`day-column-${dayNumber}`} className={`${styles.dayColumn} ${isToday ? styles.dayColumnToday : ''} ${isExpanded ? styles.dayColumnExpanded : ''}`}>
       <div className={styles.dayHeader}>
         <div style={{ flex: 1 }}>
           <div className={styles.dayTitle}>
@@ -579,18 +581,18 @@ export default function DayColumn({
                         style={{ display: 'flex', alignItems: 'center', gap: '12px', zIndex: 1, marginTop: '8px', marginBottom: '8px', position: 'relative' }}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <span style={{ fontSize: '0.8rem', color: depth > 0 ? '#4a5568' : '#718096', width: depth > 0 ? 'auto' : '40px', textAlign: 'right', fontWeight: 600 }}>
+                        <span style={{ fontSize: '0.8rem', color: depth > 0 ? 'hsl(var(--muted))' : 'hsl(var(--muted))', width: depth > 0 ? 'auto' : '40px', textAlign: 'right', fontWeight: 600 }}>
                           {timeStr}
                         </span>
                         
-                        <div style={{ height: '1px', flex: 1, background: depth > 0 ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.1)', position: 'relative' }}>
+                        <div style={{ height: '1px', flex: 1, background: depth > 0 ? 'rgba(var(--fg-rgb), 0.05)' : 'rgba(var(--fg-rgb), 0.1)', position: 'relative' }}>
                           {!isAdding && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setInlineNoteTime(timeStr);
                               }}
-                              style={{ position: 'absolute', right: '0', top: '-12px', background: 'transparent', border: 'none', color: '#718096', cursor: 'pointer', fontSize: '1.2rem', padding: '0 8px' }}
+                              style={{ position: 'absolute', right: '0', top: '-12px', background: 'transparent', border: 'none', color: 'hsl(var(--muted))', cursor: 'pointer', fontSize: '1.2rem', padding: '0 8px' }}
                               title={`在此時間 (${timeStr}) 快速新增備註`}
                             >
                               +
@@ -624,7 +626,7 @@ export default function DayColumn({
                                 setInlineNoteTime(null);
                                 setInlineNoteValue('');
                               }}
-                              style={{ flex: 1, padding: '6px 12px', borderRadius: '12px', border: '1px solid hsl(var(--aurora))', background: 'rgba(11, 20, 43, 0.95)', color: '#fff', fontSize: '0.9rem', outline: 'none' }}
+                              style={{ flex: 1, padding: '6px 12px', borderRadius: 'var(--radius)', border: '1px solid hsl(var(--accent))', background: 'rgba(11, 20, 43, 0.95)', color: 'hsl(var(--foreground))', fontSize: '0.9rem', outline: 'none' }}
                             />
                           </div>
                         )}
@@ -634,9 +636,9 @@ export default function DayColumn({
                     return (
                       <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', zIndex: 2, margin: '4px 0' }}>
                         {depth === 0 && <div style={{ width: '40px' }} />}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(0, 245, 212, 0.1)', padding: '4px 12px', borderRadius: '20px', border: '1px solid rgba(0, 245, 212, 0.3)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(var(--accent-rgb), 0.1)', padding: '4px 12px', borderRadius: 'var(--radius)', border: '1px solid rgba(var(--accent-rgb), 0.3)' }}>
                           <img src={avatarUrl} style={{ width: '24px', height: '24px' }} alt="Pikachu" />
-                          <span style={{ fontSize: '0.8rem', color: '#00f5d4', fontWeight: 600 }}>現在 {currentTime}</span>
+                          <span style={{ fontSize: '0.8rem', color: 'hsl(var(--accent))', fontWeight: 600 }}>現在 {currentTime}</span>
                         </div>
                       </div>
                     );
@@ -646,7 +648,7 @@ export default function DayColumn({
                       <div key={item.id} style={{ display: 'flex', paddingLeft: depth === 0 ? '64px' : '0', zIndex: 1, position: 'relative', margin: '4px 0' }}>
                         {/* 卡片左側的小圓點 (僅在最外層顯示) */}
                         {depth === 0 && (
-                          <div style={{ position: 'absolute', left: '43px', top: '24px', width: '8px', height: '8px', borderRadius: '50%', background: 'hsl(var(--aurora))', boxShadow: '0 0 8px hsl(var(--aurora))' }} />
+                          <div style={{ position: 'absolute', left: '43px', top: '24px', width: '8px', height: '8px', borderRadius: '50%', background: 'hsl(var(--accent))', boxShadow: '0 0 8px hsl(var(--accent))' }} />
                         )}
                         <div style={{ flex: 1 }}>
                           <ActivityCard
@@ -683,7 +685,7 @@ export default function DayColumn({
                   {/* 樹狀結構彈性垂直列表佈局 */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingBottom: '16px', position: 'relative' }}>
                     {/* 左側連續虛線 */}
-                    <div style={{ position: 'absolute', left: '46px', top: '16px', bottom: '16px', width: '1px', borderLeft: '2px dashed rgba(255, 255, 255, 0.1)', zIndex: 0 }} />
+                    <div style={{ position: 'absolute', left: '46px', top: '16px', bottom: '16px', width: '1px', borderLeft: '2px dashed rgba(var(--fg-rgb), 0.1)', zIndex: 0 }} />
 
                     {renderTree(root.children)}
                   </div>
