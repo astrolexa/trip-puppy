@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, isDemoUser, DEMO_READONLY_MESSAGE } from '@/lib/auth';
 
 export async function PUT(
   request: Request,
@@ -11,6 +11,9 @@ export async function PUT(
 
     if (!user) {
       return NextResponse.json({ error: '無權限修改行程標題' }, { status: 403 });
+    }
+    if (isDemoUser(user)) {
+      return NextResponse.json({ error: DEMO_READONLY_MESSAGE }, { status: 403 });
     }
 
     const { title } = await request.json();

@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, isDemoUser, DEMO_READONLY_MESSAGE } from '@/lib/auth';
 
 export async function PUT(req: Request) {
   try {
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: '未登入' }, { status: 401 });
+    }
+    if (isDemoUser(user)) {
+      return NextResponse.json({ error: DEMO_READONLY_MESSAGE }, { status: 403 });
     }
 
     const { tripId, title, coverImage, summary } = await req.json();

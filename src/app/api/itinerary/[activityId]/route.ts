@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import db from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, isDemoUser, DEMO_READONLY_MESSAGE } from '@/lib/auth';
 
 export async function PUT(
   req: Request,
@@ -10,6 +10,9 @@ export async function PUT(
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: '未登入' }, { status: 401 });
+    }
+    if (isDemoUser(user)) {
+      return NextResponse.json({ error: DEMO_READONLY_MESSAGE }, { status: 403 });
     }
 
     const { activityId } = await params;
@@ -59,6 +62,9 @@ export async function DELETE(
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json({ error: '未登入' }, { status: 401 });
+    }
+    if (isDemoUser(user)) {
+      return NextResponse.json({ error: DEMO_READONLY_MESSAGE }, { status: 403 });
     }
 
     const { activityId } = await params;

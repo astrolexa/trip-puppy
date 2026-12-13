@@ -101,7 +101,7 @@ export default function LoginPage() {
                 id="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="輸入 vada 或 fang"
+                placeholder="輸入帳號"
                 className={styles.inputField}
                 autoComplete="username"
                 required
@@ -135,7 +135,7 @@ export default function LoginPage() {
         </form>
 
         <div className={styles.usersHint}>
-          編輯帳號請輸入 <code>vada</code> 或 <code>fang</code><br />
+          展示帳號 <code>demo</code>／密碼 <code>demo1234</code>（僅供瀏覽）
         </div>
       </div>
     </div>

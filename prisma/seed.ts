@@ -12,30 +12,25 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   console.log('Start seeding...');
 
-  // Hash password
-  const hashVada = await bcrypt.hash('REDACTED', 10);
-  const hashFang = await bcrypt.hash('REDACTED', 10);
+  // 1. Seed users. Passwords never live in the repo:
+  //    SEED_USERS="alice:secret1,bob:secret2" creates editors;
+  //    the read-only "demo" account uses DEMO_PASSWORD (default shown on the login page).
+  const accounts = (process.env.SEED_USERS ?? '')
+    .split(',')
+    .map(pair => pair.trim().split(':'))
+    .filter(([name, pw]) => name && pw);
+  accounts.push(['demo', process.env.DEMO_PASSWORD ?? 'demo1234']);
 
-  // 1. Seed Users
-  const user1 = await prisma.user.upsert({
-    where: { username: 'vada' },
-    update: { passwordHash: hashVada },
-    create: {
-      username: 'vada',
-      passwordHash: hashVada,
-    },
-  });
+  for (const [username, password] of accounts) {
+    const passwordHash = await bcrypt.hash(password, 10);
+    await prisma.user.upsert({
+      where: { username },
+      update: { passwordHash },
+      create: { username, passwordHash },
+    });
+  }
 
-  const user2 = await prisma.user.upsert({
-    where: { username: 'fang' },
-    update: { passwordHash: hashFang },
-    create: {
-      username: 'fang',
-      passwordHash: hashFang,
-    },
-  });
-
-  console.log(`Seeded users: ${user1.username}, ${user2.username}`);
+  console.log(`Seeded users: ${accounts.map(([name]) => name).join(', ')}`);
 
   // 2. Seed Trip only if not already seeded
   const existingTrips = await prisma.trip.findMany();
