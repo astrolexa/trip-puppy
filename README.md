@@ -49,16 +49,18 @@ flowchart LR
 
 ## 設計決策
 
-**1. UI 改版：從視覺特效改為以內容為主**
+**1. 樣式整理：保留極光配色，改用語意化色彩變數**
 
-第一版使用霓虹漸層、毛玻璃與發光陰影，在手機上不易閱讀，淺色與深色模式也各自維護一套樣式。改版時把顏色整理成語意化的 CSS 變數（`--bg`、`--surface`、`--accent`、`--danger`……），淺色與深色只差在變數值，元件樣式只需一份。樣式表因此從 2,028 行減少到約 1,680 行。
+第一版的顏色直接寫在各元件中，淺色與深色模式也各自維護一套覆寫樣式，調整一個顏色要改很多地方。整理時保留極光主題的深藍底色與青綠漸層，把顏色抽成語意化的 CSS 變數（`--bg`、`--surface`、`--accent`、`--danger`……），淺色與深色只差在變數值，元件樣式只需一份，樣式表因此從 2,028 行減少到約 1,700 行。
 
-| 改版前 | 改版後 |
+整理過程也修正了一個字體問題：切換主題時程式會覆寫 `<html>` 的 class，連帶移除了字型變數，導致英文與數字退回瀏覽器預設的襯線字體。現在統一使用 Helvetica／系統無襯線字體，不再依賴該 class。
+
+| 改版前 | 目前版本 |
 |---|---|
-| ![改版前](docs/images/before-desktop.jpg) | ![改版後](docs/images/after-desktop.jpg) |
+| ![改版前](docs/images/before-desktop.jpg) | ![目前版本](docs/images/after-desktop.jpg) |
 
 <p>
-  <img src="docs/images/after-dark.jpg" width="68%" alt="深色模式">
+  <img src="docs/images/after-login.jpg" width="68%" alt="登入頁">
   <img src="docs/images/after-mobile.jpg" width="28%" alt="手機版">
 </p>
 
