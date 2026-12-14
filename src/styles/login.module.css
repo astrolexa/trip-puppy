@@ -130,3 +130,16 @@
   padding: 2px 6px;
   border-radius: var(--radius-sm);
 }
+
+/* Aurora accents */
+.logoTitle {
+  font-weight: 700;
+  background: linear-gradient(135deg, hsl(var(--foreground)), hsl(var(--accent)), hsl(var(--accent-2)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.submitButton {
+  background: var(--accent-gradient);
+}

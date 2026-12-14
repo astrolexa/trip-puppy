@@ -54,7 +54,8 @@ export default function TripBanner({
     'ANd9GcThTuym2MRCPHmQs7ANkEbcJni6Al41sWbf8201xutPJfURRnxosSTKT6g',
   ];
   const isDefaultImage = legacyDefaultCovers.some(id => coverImage.includes(id));
-  const bannerBg = coverImage && !isDefaultImage ? coverImage : '';
+  // Custom cover if the trip has one, otherwise the bundled aurora photo.
+  const bannerBg = coverImage && !isDefaultImage ? coverImage : '/images/aurora.jpg';
 
   // Format dates
   const formatDateRange = (start: string | Date, end: string | Date) => {

@@ -1,79 +1,92 @@
 /*
  * Design tokens.
- * Light is the default; `.dark-theme` on <html> switches to dark.
+ * Light values live on :root; `.dark-theme` on <html> switches to the dark aurora palette (the default).
  * Colors are stored as raw channels so they can be used with alpha:
  *   hsl(var(--accent))           rgba(var(--fg-rgb), 0.08)
  */
 :root {
-  --bg: 40 14% 97%;
+  --bg: 220 20% 96%;
   --surface: 0 0% 100%;
-  --foreground: 30 6% 11%;
-  --muted: 30 4% 42%;
-  --border: 40 8% 88%;
+  --foreground: 224 60% 12%;
+  --muted: 220 12% 42%;
+  --border: 220 18% 86%;
 
-  --fg-rgb: 28, 27, 25;
-  --bg-rgb: 248, 247, 244;
+  --fg-rgb: 12, 20, 49;
+  --bg-rgb: 243, 245, 248;
   --surface-rgb: 255, 255, 255;
 
-  --accent: 211 45% 36%;
-  --accent-rgb: 50, 87, 133;
+  --accent: 172 100% 32%;
+  --accent-2: 194 80% 42%;
+  --accent-rgb: 0, 163, 141;
   --on-accent: 0 0% 100%;
 
-  --danger: 8 55% 46%;
-  --danger-rgb: 182, 70, 53;
-  --warn: 38 60% 38%;
-  --warn-rgb: 155, 110, 39;
-  --ok: 145 30% 36%;
-  --ok-rgb: 64, 120, 87;
+  --danger: 333 80% 48%;
+  --danger-rgb: 220, 24, 112;
+  --warn: 38 92% 40%;
+  --warn-rgb: 196, 126, 8;
+  --ok: 142 65% 34%;
+  --ok-rgb: 30, 143, 72;
 
-  --radius-sm: 4px;
-  --radius: 6px;
+  --accent-gradient: linear-gradient(135deg, hsl(var(--accent)), hsl(var(--accent-2)));
+  --page-glow: radial-gradient(at 10% 0%, rgba(var(--accent-rgb), 0.10) 0px, transparent 45%),
+               radial-gradient(at 90% 10%, rgba(76, 201, 240, 0.10) 0px, transparent 45%);
+
+  --radius-sm: 6px;
+  --radius: 10px;
   --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.12);
 
-  --font-sans: var(--font-inter), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 }
 
 .dark-theme {
-  --bg: 0 0% 8%;
-  --surface: 0 0% 11%;
-  --foreground: 0 0% 92%;
-  --muted: 0 0% 62%;
-  --border: 0 0% 20%;
+  --bg: 224 60% 6%;
+  --surface: 224 55% 10%;
+  --foreground: 210 20% 98%;
+  --muted: 215 20% 68%;
+  --border: 224 35% 20%;
 
-  --fg-rgb: 236, 236, 236;
-  --bg-rgb: 20, 20, 20;
-  --surface-rgb: 28, 28, 28;
+  --fg-rgb: 248, 250, 252;
+  --bg-rgb: 6, 11, 25;
+  --surface-rgb: 11, 19, 43;
 
-  --accent: 211 45% 66%;
-  --accent-rgb: 136, 172, 212;
-  --on-accent: 0 0% 8%;
+  --accent: 172 100% 48%;
+  --accent-2: 194 88% 62%;
+  --accent-rgb: 0, 245, 212;
+  --on-accent: 224 60% 8%;
 
-  --danger: 8 60% 64%;
-  --danger-rgb: 224, 125, 108;
-  --warn: 38 55% 60%;
-  --warn-rgb: 214, 172, 102;
-  --ok: 145 30% 58%;
-  --ok-rgb: 121, 184, 146;
+  --danger: 333 93% 55%;
+  --danger-rgb: 247, 37, 133;
+  --warn: 38 92% 50%;
+  --warn-rgb: 245, 158, 11;
+  --ok: 142 71% 45%;
+  --ok-rgb: 34, 197, 94;
 
+  --page-glow: radial-gradient(at 10% 0%, rgba(0, 245, 212, 0.08) 0px, transparent 45%),
+               radial-gradient(at 90% 10%, rgba(76, 201, 240, 0.08) 0px, transparent 45%),
+               radial-gradient(at 50% 100%, rgba(114, 9, 183, 0.08) 0px, transparent 50%);
   --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
 /* Optional accent colors chosen per user (values stored in DB as aurora / pikachu / teal). */
 .theme-pikachu {
-  --accent: 38 60% 38%;
-  --accent-rgb: 155, 110, 39;
+  --accent: 45 100% 38%;
+  --accent-2: 30 92% 45%;
+  --accent-rgb: 194, 146, 0;
 }
 .theme-teal {
-  --accent: 174 35% 32%;
-  --accent-rgb: 53, 110, 104;
+  --accent: 174 72% 32%;
+  --accent-2: 160 60% 38%;
+  --accent-rgb: 23, 140, 129;
 }
 .dark-theme.theme-pikachu {
-  --accent: 38 55% 60%;
-  --accent-rgb: 214, 172, 102;
+  --accent: 48 100% 50%;
+  --accent-2: 38 92% 50%;
+  --accent-rgb: 255, 222, 0;
 }
 .dark-theme.theme-teal {
-  --accent: 174 30% 58%;
-  --accent-rgb: 117, 186, 177;
+  --accent: 174 72% 50%;
+  --accent-2: 160 70% 55%;
+  --accent-rgb: 36, 219, 200;
 }
 
 * {
@@ -88,6 +101,8 @@ body {
   overflow-x: hidden;
   min-height: 100vh;
   background-color: hsl(var(--bg));
+  background-image: var(--page-glow);
+  background-attachment: fixed;
   color: hsl(var(--foreground));
   font-family: var(--font-sans);
   line-height: 1.5;

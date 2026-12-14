@@ -31,7 +31,7 @@ export default function DashboardPage() {
   const [modalActivity, setModalActivity] = useState<any | null>(null);
 
   // New states for enhancements
-  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('light');
+  const [themeMode, setThemeMode] = useState<'dark' | 'light'>('dark');
   const [themeColor, setThemeColor] = useState<'aurora' | 'pikachu' | 'teal'>('aurora');
   const [avatar, setAvatar] = useState('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -95,7 +95,7 @@ export default function DashboardPage() {
 
   // Load configuration from local storage on mount
   useEffect(() => {
-    const storedMode = localStorage.getItem('trip-theme-mode') || 'light';
+    const storedMode = localStorage.getItem('trip-theme-mode') || 'dark';
     const storedColor = localStorage.getItem('trip-theme-color') || 'aurora';
     const storedAvatar = localStorage.getItem('trip-user-avatar') || 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/25.gif';
 
@@ -254,7 +254,7 @@ export default function DashboardPage() {
       if (user.themeColor) {
         setThemeColor(user.themeColor);
         localStorage.setItem('trip-theme-color', user.themeColor);
-        applyThemeClass(localStorage.getItem('trip-theme-mode') || 'light', user.themeColor);
+        applyThemeClass(localStorage.getItem('trip-theme-mode') || 'dark', user.themeColor);
       }
 
       const itineraryRes = await fetch('/api/itinerary');
@@ -757,7 +757,7 @@ export default function DashboardPage() {
           <div className={styles.userInfo}>
             <span className={styles.userIndicator} />
             <span style={{ fontWeight: 600 }}>{currentUser?.username}</span>
-            <span style={{ color: 'hsl(var(--muted))' }}>編輯者</span>
+            <span style={{ color: 'hsl(var(--muted))' }}>{currentUser?.username === 'demo' ? '訪客（唯讀）' : '編輯者'}</span>
           </div>
 
           <button onClick={handleLogout} className={styles.logoutBtn}>

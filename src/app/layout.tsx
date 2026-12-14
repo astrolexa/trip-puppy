@@ -1,17 +1,5 @@
 import type { Metadata } from "next";
-import { Outfit, Inter } from "next/font/google";
 import "./globals.css";
-
-const outfit = Outfit({
-  variable: "--font-outfit",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700", "800"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "TripPuppy - 2026 荷蘭芬蘭冬日之旅",
@@ -24,7 +12,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-TW" className={`${outfit.variable} ${inter.variable}`}>
+    // Dark aurora theme is the default; the page swaps the class after reading the saved preference.
+    <html lang="zh-TW" className="dark-theme theme-aurora" suppressHydrationWarning>
       <body>
         {children}
       </body>

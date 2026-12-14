@@ -1694,3 +1694,37 @@
   flex-shrink: 0;
 }
 
+
+/* ---------------------------------------------------------------
+ * Aurora accents: teal → ice-blue gradient on brand and primary actions
+ * ------------------------------------------------------------- */
+.logo {
+  font-size: 1.3rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, hsl(var(--foreground)), hsl(var(--accent)), hsl(var(--accent-2)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.saveBtn,
+.tabBtnActive,
+.mobileDayTabActive {
+  background: var(--accent-gradient) !important;
+  border-color: transparent !important;
+  color: hsl(var(--on-accent)) !important;
+  font-weight: 700;
+}
+
+.statCardActive {
+  box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.25);
+}
+
+.statVal {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Default aurora cover: keep the bottom readable */
+.bannerWithImage .bannerOverlay {
+  background: linear-gradient(to top, rgba(6, 11, 25, 0.92) 15%, rgba(6, 11, 25, 0.45) 65%, rgba(6, 11, 25, 0.15) 100%);
+}
